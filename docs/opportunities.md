@@ -190,3 +190,36 @@ These block some items above and are worth settling first:
 - **Economy direction** (OPP-21/22): player-driven market with fees, or keep trading face-to-face
   as a deliberate design choice?
 - **Seasons** (OPP-20): are seasonal resets wanted (cosmetic only), or is progress permanent?
+
+## 7. Issues raised from this report
+
+One issue per group, each written so an agent can pick it up and open a PR. Listed in suggested
+build order. #139 and #140 wait on the owner decisions in section 6.
+
+| Issue | Opportunities |
+|---|---|
+| #116 | OPP-03, OPP-34: stale copy, placeholder hook, docs |
+| #117 | OPP-09, OPP-30: retention metrics, scheduler health |
+| #118 | OPP-27, OPP-28, OPP-29: radio moderation, rate limits, reports |
+| #119 | OPP-01, OPP-02: guided first session, fast first win |
+| #120 | OPP-05: email notifications |
+| #121 | OPP-07: daily contracts |
+| #122 | OPP-24: visible cosmetics |
+| #123 | OPP-04: landing page |
+| #124 | OPP-08: queue the next action |
+| #125 | OPP-10: XP curve and tier milestones |
+| #126 | OPP-11: late-game content pass |
+| #127 | OPP-13: achievements and titles |
+| #128 | OPP-16, OPP-20: profiles, richer high scores |
+| #129 | OPP-15: city radio channels, who's here |
+| #130 | OPP-18: world events |
+| #131 | OPP-14: cross-continent crafting chains |
+| #132 | OPP-22, OPP-31: scrip sinks, economy telemetry, balance dashboard |
+| #133 | OPP-21: asynchronous market listings |
+| #134 | OPP-12: combat contracts (PvE bosses) |
+| #135 | OPP-06: installable PWA, web push |
+| #136 | OPP-17 (OPP-19 later): crews |
+| #137 | OPP-32: accessibility pass |
+| #138 | OPP-33: city menu performance |
+| #139 | OPP-23: PvP (blocked on a decision) |
+| #140 | OPP-25, OPP-26: premium purchase, more cosmetics (blocked on decisions) |
