@@ -89,6 +89,13 @@ class User extends Authenticatable
         return $this->hasMany(UserEquipment::class);
     }
 
+    /**
+     * What to eager load when listing survivors by name, so their premium flair shows without a query per name.
+     *
+     * @var list<string>
+     */
+    public const NAMEPLATE_RELATIONS = ['role:id,key', 'cosmeticLoadout.profileFlair'];
+
     public function cosmeticLoadout(): HasOne
     {
         return $this->hasOne(UserCosmeticLoadout::class);
@@ -135,9 +142,14 @@ class User extends Authenticatable
             ->where('ends_at', '>', now());
     }
 
+    /**
+     * Uses the role relation when it's already loaded (lists of survivors eager load it), otherwise asks the database.
+     */
     protected function roleKey(): Attribute
     {
-        return Attribute::get(fn (): string => $this->role()->value('key') ?? 'user');
+        return Attribute::get(fn (): string => ($this->relationLoaded('role') && $this->role?->id === $this->role_id
+            ? $this->role->key
+            : $this->role()->value('key')) ?? 'user');
     }
 
     public function isAdmin(): bool
@@ -153,6 +165,21 @@ class User extends Authenticatable
     public function hasPremiumEntitlement(): bool
     {
         return $this->premium_active || $this->role_key === 'premium';
+    }
+
+    /**
+     * The cosmetic the survivor shows in a loadout slot. Only a premium entitlement shows one: an equipped
+     * cosmetic stays hidden while premium has lapsed, and staff aren't premium unless they have it too.
+     *
+     * @param  'outfitSkin'|'uiTheme'|'profileFlair'  $slot
+     */
+    public function equippedCosmetic(string $slot): ?PremiumCosmetic
+    {
+        if (! $this->hasPremiumEntitlement()) {
+            return null;
+        }
+
+        return $this->cosmeticLoadout?->{$slot};
     }
 
     public function canPerformTask(string $taskKey): bool

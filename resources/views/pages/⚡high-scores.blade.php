@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
@@ -20,6 +21,7 @@ new #[Title('Player High Scores')] class extends Component
                 'top.level',
                 'top.xp',
                 'users.name as player_name',
+                'users.id as player_id',
             ])
             ->leftJoinSub(
                 DB::table('user_skills as us')
@@ -33,6 +35,21 @@ new #[Title('Player High Scores')] class extends Component
             ->whereNull('skills.deleted_at')
             ->orderBy('skills.display_name')
             ->get();
+    }
+
+    /**
+     * The top players, keyed by id, with what their names need to show premium flair.
+     *
+     * @return Collection<int, User>
+     */
+    #[Computed]
+    public function topPlayers(): Collection
+    {
+        return User::query()
+            ->with(User::NAMEPLATE_RELATIONS)
+            ->whereKey($this->leaderboard->pluck('player_id')->filter()->unique())
+            ->get(['id', 'name', 'role_id', 'premium_active'])
+            ->keyBy('id');
     }
 };
 ?>
@@ -78,7 +95,7 @@ new #[Title('Player High Scores')] class extends Component
 
                     <flux:table.cell>
                         @if ($row->player_name)
-                            {{ $row->player_name }}
+                            <x-survivor-name :user="$this->topPlayers->get($row->player_id)" :fallback="$row->player_name" />
                         @else
                             <span class="italic text-zinc-500">—</span>
                         @endif

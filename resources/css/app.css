@@ -126,6 +126,46 @@
         --color-accent-foreground: var(--color-ez-signal-ink);
     }
 
+    /*
+     * Premium UI themes (cosmetic only), set on <html> from the survivor's equipped theme. They retint the Zone's
+     * tokens and sit before high contrast so that setting still wins where both apply.
+     */
+    .ez-theme-retro-crt-theme {
+        --color-ez-ground: #050b06;
+        --color-ez-surface: #08120a;
+        --color-ez-surface-raised: #0c1a0f;
+        --color-ez-ink: #d6ffd9;
+        --color-ez-muted: #8fc496;
+        --color-ez-line: #1f3d24;
+        --color-ez-signal: #8dff9a;
+        --color-ez-signal-ink: #031006;
+        --color-zinc-700: #1f3d24;
+        --color-zinc-800: #12261a;
+        --color-zinc-900: rgb(8 20 12 / 0.86);
+        --color-zinc-950: #040a06;
+        --color-accent: var(--color-ez-signal);
+        --color-accent-content: var(--color-ez-signal);
+        --color-accent-foreground: var(--color-ez-signal-ink);
+    }
+
+    .ez-theme-dark-ash-theme {
+        --color-ez-ground: #121110;
+        --color-ez-surface: #1a1817;
+        --color-ez-surface-raised: #221f1d;
+        --color-ez-ink: #ece8e3;
+        --color-ez-muted: #b3aba2;
+        --color-ez-line: #3a3531;
+        --color-ez-signal: #ffb04a;
+        --color-ez-signal-ink: #1a0f02;
+        --color-zinc-700: #3a3531;
+        --color-zinc-800: #26221f;
+        --color-zinc-900: rgb(23 21 19 / 0.86);
+        --color-zinc-950: #0e0d0c;
+        --color-accent: var(--color-ez-signal);
+        --color-accent-content: var(--color-ez-signal);
+        --color-accent-foreground: var(--color-ez-signal-ink);
+    }
+
     /* High-contrast mode: opaque surfaces, brighter secondary text and lines */
     .ez-high-contrast {
         --color-zinc-400: #d3dfdb;
@@ -465,6 +505,39 @@ select:focus[data-flux-control] {
     to {
         background-position: 0 -220%;
     }
+}
+
+/* Premium profile flair (cosmetic only). The shimmer stops under reduced motion and reduced effects. */
+@keyframes ez-flair-shimmer {
+    to {
+        background-position: 200% center;
+    }
+}
+
+.ez-flair-animated-nameplate {
+    background: linear-gradient(90deg, var(--color-ez-hazard), var(--color-ez-signal), var(--color-ez-cherenkov), var(--color-ez-hazard)) 0 center / 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 600;
+    animation: ez-flair-shimmer 4s linear infinite;
+}
+
+/* Premium outfit badges on the survivor HUD */
+.ez-outfit {
+    border-color: color-mix(in oklab, var(--color-ez-signal) 45%, transparent);
+    color: var(--color-ez-signal);
+}
+
+.ez-outfit-wasteland-ranger-set {
+    border-color: color-mix(in oklab, var(--color-ez-warn) 50%, transparent);
+    color: var(--color-ez-warn);
+}
+
+.ez-outfit-neon-hazmat-variant {
+    border-color: color-mix(in oklab, var(--color-ez-hazard) 55%, transparent);
+    color: var(--color-ez-hazard);
+    box-shadow: 0 0 10px color-mix(in oklab, var(--color-ez-hazard) 25%, transparent);
 }
 
 .ez-cursor::after {

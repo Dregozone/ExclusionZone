@@ -29,7 +29,7 @@
             'justify-end text-emerald-300' => $isOwn,
             'text-ez-phosphor' => ! $isOwn,
         ])>
-            <span class="truncate">{{ $message->user?->name ?? 'Unknown' }}</span>
+            <span class="truncate"><x-survivor-name :user="$message->user" /></span>
             <time class="shrink-0 text-zinc-500 normal-case tracking-normal" datetime="{{ $message->created_at->toIso8601String() }}">{{ $message->created_at->format($compact ? 'H:i' : 'd M, H:i') }}</time>
         </p>
         <p @class([

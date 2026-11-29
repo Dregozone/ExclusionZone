@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+@php($uiTheme = auth()->user()?->equippedCosmetic('uiTheme'))
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark', 'ez-theme-'.$uiTheme?->styleKey() => $uiTheme]) @if ($uiTheme) data-ez-theme="{{ $uiTheme->styleKey() }}" @endif>
     <head>
         @include('partials.head')
     </head>
