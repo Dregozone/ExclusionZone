@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\Game\TrackSurvivalNeeds;
+use App\HarmCause;
 use App\Models\CityAction;
 use App\Models\Item;
 use App\Models\User;
@@ -133,4 +135,130 @@ test('travel is not repeated by the loop', function () {
 
     $this->assertDatabaseHas('user_works', ['user_id' => $user->id, 'work_type' => 'travel']);
     expect($user->fresh('location')->location->city_id)->not->toBe($destination->id);
+});
+
+/**
+ * A second, quick Kyiv action to queue after the loop from startWorkLoop().
+ */
+function queueableKyivAction(): CityAction
+{
+    $action = CityAction::query()->where('action_key', 'black_market_barter')->firstOrFail();
+    $action->update(['base_duration_seconds' => 100, 'hunger_cost' => 0, 'fatigue_cost' => 0, 'required_items' => null, 'reward_profile' => ['xp' => 1, 'item_key' => null]]);
+
+    return $action;
+}
+
+test('the queued action starts with a fresh limit when the loop reaches the time limit', function () {
+    [$user, $action] = startWorkLoop();
+    $next = queueableKyivAction();
+
+    $this->actingAs($user)->post(route('work.queue'), ['city_action_id' => $next->id])
+        ->assertSessionHas('status', fn (string $status): bool => str_contains($status, "{$next->label} is queued"));
+
+    $this->travel(9)->hours();
+    $this->artisan('work:advance-loops');
+
+    $work = $user->fresh('activeWork')->activeWork;
+
+    expect($work)->not->toBeNull()
+        ->and($work->city_action_id)->toBe($next->id)
+        ->and($work->next_city_action_id)->toBeNull()
+        ->and($work->created_at->diffInMinutes(now()))->toBeLessThan(1)
+        ->and($user->fresh()->last_work_report)->toContain('8 hour limit')->toContain("Your queued {$next->label} has started.");
+});
+
+test('the queued action starts when the first loop runs out of items', function () {
+    [$user, $action, $duration] = startWorkLoop();
+    $next = queueableKyivAction();
+    $item = Item::query()->firstOrFail();
+    $action->update(['required_items' => [['item_key' => $item->key, 'quantity' => 1]]]);
+    $user->inventoryItems()->create(['item_id' => $item->id, 'quantity' => 1]);
+
+    $this->actingAs($user)->post(route('work.queue'), ['city_action_id' => $next->id]);
+
+    $this->travel($duration * 3)->seconds();
+    $this->artisan('work:advance-loops');
+
+    expect($user->fresh('activeWork')->activeWork?->city_action_id)->toBe($next->id);
+});
+
+test('the queued action does not start after the survivor dies', function () {
+    [$user, , $duration] = startWorkLoop();
+    $next = queueableKyivAction();
+
+    $this->actingAs($user)->post(route('work.queue'), ['city_action_id' => $next->id]);
+
+    app(TrackSurvivalNeeds::class)->harm($user->fresh(), 1000, HarmCause::Exhaustion);
+
+    $this->travel($duration + 1)->seconds();
+    $this->artisan('work:advance-loops');
+
+    $this->assertDatabaseMissing('user_works', ['user_id' => $user->id]);
+});
+
+test('a queued action whose requirements are not met is cleared with the reason', function () {
+    [$user] = startWorkLoop();
+    $next = queueableKyivAction();
+    $next->update(['min_level' => 90]);
+
+    $this->actingAs($user)->post(route('work.queue'), ['city_action_id' => $next->id]);
+
+    $this->travel(9)->hours();
+    $this->artisan('work:advance-loops');
+
+    $this->assertDatabaseMissing('user_works', ['user_id' => $user->id]);
+    expect($user->fresh()->last_work_report)->toContain("Your queued {$next->label} couldn't start, so the queue was cleared");
+});
+
+test('cancelling work clears the queue, and the queue can be cleared on its own', function () {
+    [$user] = startWorkLoop();
+    $next = queueableKyivAction();
+
+    $this->actingAs($user)->post(route('work.queue'), ['city_action_id' => $next->id]);
+    $this->actingAs($user)->post(route('work.queue.clear'))->assertSessionHas('status');
+
+    expect($user->fresh('activeWork')->activeWork->next_city_action_id)->toBeNull();
+
+    $this->actingAs($user)->post(route('work.queue'), ['city_action_id' => $next->id]);
+    $this->actingAs($user)->post(route('work.cancel'));
+
+    $this->travel(9)->hours();
+    $this->artisan('work:advance-loops');
+
+    $this->assertDatabaseMissing('user_works', ['user_id' => $user->id]);
+});
+
+test('only one action can be queued, and only in the city of the loop', function () {
+    [$user] = startWorkLoop();
+    $next = queueableKyivAction();
+    $elsewhere = CityAction::query()->where('city_id', '!=', $next->city_id)->firstOrFail();
+    $other = CityAction::query()->where('city_id', $next->city_id)->whereKeyNot([$next->id])->where('action_key', '!=', 'district_patrols')->firstOrFail();
+
+    $this->actingAs($user)->from(route('dashboard'))->post(route('work.queue'), ['city_action_id' => $elsewhere->id])
+        ->assertSessionHas('toast', fn (array $toast): bool => $toast['text'] === 'You can only queue an action in the city you are working in.');
+
+    $this->actingAs($user)->post(route('work.queue'), ['city_action_id' => $next->id]);
+    $this->actingAs($user)->post(route('work.queue'), ['city_action_id' => $other->id]);
+
+    expect($user->fresh('activeWork')->activeWork->next_city_action_id)->toBe($other->id);
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertSee('data-test="queued-action"', false)
+        ->assertSee($other->label);
+});
+
+test('an action queued during travel starts on arrival at the last stop', function () {
+    $user = User::factory()->create();
+    $destination = $user->location->city->neighbors()->firstOrFail();
+    $destination->update(['trouble_chance_pct' => 0]);
+    $atDestination = CityAction::query()->where('city_id', $destination->id)->firstOrFail();
+    $atDestination->update(['min_level' => 1, 'required_items' => null, 'required_gear' => null]);
+
+    $this->actingAs($user)->post(route('travel.store'), ['city_id' => $destination->id]);
+    $this->actingAs($user)->post(route('work.queue'), ['city_action_id' => $atDestination->id])->assertSessionHas('status');
+
+    $this->travel(1)->days();
+    $this->actingAs($user)->get(route('dashboard'))->assertOk();
+
+    expect($user->fresh('activeWork')->activeWork?->city_action_id)->toBe($atDestination->id);
 });

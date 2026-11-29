@@ -172,7 +172,7 @@
         <div class="grid gap-4 md:grid-cols-3">
             <x-manual.callout title="One thing at a time">You can run one job, one journey, one library lesson or one Brain Scorcher burn at a time. Stop or finish it before starting something else.</x-manual.callout>
             <x-manual.callout title="Eat on the go">Eating and using medical items work while a timer runs, so you never need to stop to look after yourself.</x-manual.callout>
-            <x-manual.callout type="warn" title="Away from the keyboard">Work loops keep paying out for up to 8 hours while you are away. Come back before then to start a fresh loop.</x-manual.callout>
+            <x-manual.callout type="warn" title="Away from the keyboard">Work loops keep paying out for up to 8 hours while you are away. Before you go, use <strong>Queue next</strong> on another action in the same city (or <strong>Queue on arrival</strong> while travelling): it starts on its own when the loop ends, with a fresh 8 hours, as long as you can still do it. Only one action can wait in the queue, and stopping work, dying or fleeing a fight clears it.</x-manual.callout>
         </div>
     </x-manual.section>
 

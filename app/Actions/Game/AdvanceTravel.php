@@ -107,9 +107,17 @@ class AdvanceTravel
         $queuedCityIds = $work->queuedCityIds();
 
         if ($queuedCityIds === []) {
+            $queuedActionId = $work->next_city_action_id;
+
             $work->delete();
 
-            return ['status' => "You arrived in {$arrival->city} and refreshed your options.{$injuries}", 'route_ended' => true];
+            $queueNote = app(StartQueuedAction::class)($user, $queuedActionId);
+
+            if ($queueNote !== null) {
+                $user->forceFill(['last_work_report' => $queueNote])->save();
+            }
+
+            return ['status' => trim("You arrived in {$arrival->city} and refreshed your options.{$injuries} {$queueNote}"), 'route_ended' => true];
         }
 
         $user->load('location.city');

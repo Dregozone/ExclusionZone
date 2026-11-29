@@ -40,6 +40,7 @@ class UserWork extends Model
         'user_id',
         'work_type',
         'city_action_id',
+        'next_city_action_id',
         'origin_city_id',
         'destination_city_id',
         'queued_city_ids',
@@ -79,6 +80,14 @@ class UserWork extends Model
     public function cityAction(): BelongsTo
     {
         return $this->belongsTo(CityAction::class)->withTrashed();
+    }
+
+    /**
+     * The city action queued to start when this loop or route ends.
+     */
+    public function nextCityAction(): BelongsTo
+    {
+        return $this->belongsTo(CityAction::class, 'next_city_action_id');
     }
 
     public function originCity(): BelongsTo

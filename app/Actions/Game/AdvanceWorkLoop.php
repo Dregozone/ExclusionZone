@@ -73,7 +73,7 @@ class AdvanceWorkLoop
         try {
             $cycle = $this->rewardCycle($user, $work);
         } catch (AuthorizationException $exception) {
-            return $this->endLoop($user, $work, $exception->getMessage(), $exception->getMessage(), false);
+            return $this->endLoop($user, $work, $exception->getMessage(), $exception->getMessage(), false, startQueuedAction: true);
         }
 
         // Dying in a fight already stopped the work, so there is no loop left to end.
@@ -81,8 +81,9 @@ class AdvanceWorkLoop
             return ['status' => $cycle['status'], 'rewarded' => false, 'loop_ended' => true];
         }
 
+        // Fleeing a fight ends the loop without starting what was queued after it.
         if (! $cycle['rewarded']) {
-            return $this->endLoop($user, $work, $cycle['status'], $cycle['status'], false);
+            return $this->endLoop($user, $work, $cycle['status'], $cycle['status'], false, startQueuedAction: ! ($cycle['fled'] ?? false));
         }
 
         $hazards = app(ExposeToHazards::class)->afterWorkCycle($user, $work);
@@ -104,7 +105,7 @@ class AdvanceWorkLoop
         $stopReason = $this->reasonLoopCannotContinue($user, $work);
 
         if ($stopReason !== null) {
-            return $this->endLoop($user, $work, $cycle['status'], $stopReason, true);
+            return $this->endLoop($user, $work, $cycle['status'], $stopReason, true, startQueuedAction: true);
         }
 
         $duration = $this->calculateWorkDuration->forCityAction($user, $work->cityAction);
@@ -121,7 +122,7 @@ class AdvanceWorkLoop
     /**
      * A fight pays out only for the round that brings its enemy down, with the enemy's XP and loot; earlier rounds just trade blows.
      *
-     * @return array{status:string,rewarded:bool,xp:int,died?:bool}
+     * @return array{status:string,rewarded:bool,xp:int,died?:bool,fled?:bool}
      *
      * @throws AuthorizationException
      */
@@ -151,6 +152,7 @@ class AdvanceWorkLoop
                 'rewarded' => $round['outcome'] === FightOutcome::Ongoing,
                 'xp' => 0,
                 'died' => $round['outcome'] === FightOutcome::Died,
+                'fled' => $round['outcome'] === FightOutcome::Fled,
             ];
         }
 
@@ -222,18 +224,27 @@ class AdvanceWorkLoop
     }
 
     /**
+     * End the loop and leave a report. When $startQueuedAction is set, the action queued after this loop (if any)
+     * starts now with a fresh hour cap; otherwise the queue goes with the loop.
+     *
      * @return array{status:string,rewarded:bool,loop_ended:bool}
      */
-    private function endLoop(User $user, UserWork $work, string $status, string $reason, bool $rewarded): array
+    private function endLoop(User $user, UserWork $work, string $status, string $reason, bool $rewarded, bool $startQueuedAction = false): array
     {
-        $user->forceFill([
-            'last_work_report' => $work->cycles_completed > 0
-                ? "{$work->cityAction?->label} stopped after {$work->cycles_completed} ".str('cycle')->plural($work->cycles_completed)." (+{$work->xp_earned} XP). {$reason}"
-                : "{$work->cityAction?->label} stopped. {$reason}",
-        ])->save();
+        $report = $work->cycles_completed > 0
+            ? "{$work->cityAction?->label} stopped after {$work->cycles_completed} ".str('cycle')->plural($work->cycles_completed)." (+{$work->xp_earned} XP). {$reason}"
+            : "{$work->cityAction?->label} stopped. {$reason}";
+
+        $queuedActionId = $work->next_city_action_id;
 
         $work->delete();
 
-        return ['status' => $status, 'rewarded' => $rewarded, 'loop_ended' => true];
+        $queueNote = $startQueuedAction ? app(StartQueuedAction::class)($user, $queuedActionId) : null;
+
+        $user->forceFill([
+            'last_work_report' => $queueNote === null ? $report : "{$report} {$queueNote}",
+        ])->save();
+
+        return ['status' => $queueNote === null ? $status : "{$status} {$queueNote}", 'rewarded' => $rewarded, 'loop_ended' => true];
     }
 }

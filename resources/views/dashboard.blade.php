@@ -439,6 +439,35 @@
                             </div>
                         @endif
 
+                        @if ($active_work['can_queue'])
+                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-zinc-700 bg-zinc-950/60 px-3 py-2.5 text-sm" data-test="work-queue">
+                                @if ($active_work['queued_action'])
+                                    <p class="text-ez-ink">
+                                        <span class="ez-label !text-ez-signal">Up next</span>
+                                        <span class="ml-2 font-medium" data-test="queued-action">{{ $active_work['queued_action']['label'] }}</span>
+                                        <span class="text-ez-muted">· starts when this {{ $active_work['type'] === 'travel' ? 'route' : 'loop' }} ends, with a fresh {{ \App\Actions\Game\AdvanceWorkLoop::MAX_LOOP_HOURS }}-hour limit.</span>
+                                    </p>
+                                    <form method="POST" action="{{ route('work.queue.clear') }}">
+                                        @csrf
+                                        <flux:button type="submit" size="sm" variant="ghost" data-test="clear-queue">Clear queue</flux:button>
+                                    </form>
+                                @elseif ($active_work['type'] === 'travel' && $active_work['queueable_actions'] !== [])
+                                    <form method="POST" action="{{ route('work.queue') }}" class="flex w-full flex-wrap items-center gap-2">
+                                        @csrf
+                                        <label for="queue-on-arrival" class="ez-label">Queue on arrival</label>
+                                        <select id="queue-on-arrival" name="city_action_id" class="min-h-9 min-w-0 flex-1 rounded-sm border border-zinc-700 bg-zinc-950 px-2 text-sm text-ez-ink">
+                                            @foreach ($active_work['queueable_actions'] as $queueable)
+                                                <option value="{{ $queueable['id'] }}">{{ $queueable['label'] }}</option>
+                                            @endforeach
+                                        </select>
+                                        <flux:button type="submit" size="sm" data-test="queue-on-arrival">Queue</flux:button>
+                                    </form>
+                                @else
+                                    <p class="text-ez-muted">Nothing queued. Use <span class="text-ez-ink">Queue next</span> on an action below to start it when this loop ends.</p>
+                                @endif
+                            </div>
+                        @endif
+
                         <div class="flex flex-wrap items-center gap-3">
                             @if (in_array($active_work['type'], ['brain_scorcher', 'lesson'], true))
                                 <form method="POST" action="{{ route('work.complete') }}">
@@ -697,6 +726,17 @@
                                 </p>
                             @endif
                         </form>
+                        @if ($active_work && $active_work['type'] === 'city_action' && $active_work['can_queue'])
+                            @if (($active_work['queued_action']['id'] ?? null) === $entry['action']->id)
+                                <p class="font-mono text-[11px] uppercase tracking-wider text-ez-signal" data-test="queued-{{ $entry['action']->action_key }}">Queued · starts when this loop ends</p>
+                            @else
+                                <form method="POST" action="{{ route('work.queue') }}">
+                                    @csrf
+                                    <input type="hidden" name="city_action_id" value="{{ $entry['action']->id }}">
+                                    <flux:button type="submit" size="sm" variant="ghost" class="w-full" data-test="queue-{{ $entry['action']->action_key }}">{{ $active_work['queued_action'] ? 'Queue this instead' : 'Queue next' }}</flux:button>
+                                </form>
+                            @endif
+                        @endif
                     </div>
                 @endforeach
             </div>
