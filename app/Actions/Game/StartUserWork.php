@@ -2,6 +2,8 @@
 
 namespace App\Actions\Game;
 
+use App\ActivityType;
+use App\Models\ActivityEvent;
 use App\Models\City;
 use App\Models\CityAction;
 use App\Models\Item;
@@ -43,7 +45,7 @@ class StartUserWork
             $this->fightEnemy->authorize($user);
         }
 
-        return $this->createWork($user, [
+        $work = $this->createWork($user, [
             'work_type' => 'city_action',
             'city_action_id' => $action->id,
             'origin_city_id' => $action->city_id,
@@ -54,6 +56,10 @@ class StartUserWork
             'enemy_id' => $enemy?->id,
             'enemy_health' => $enemy?->health,
         ]);
+
+        ActivityEvent::record($user, ActivityType::LoopStarted, $action->id);
+
+        return $work;
     }
 
     /**

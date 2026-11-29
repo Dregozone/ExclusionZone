@@ -2,6 +2,8 @@
 
 namespace App\Actions\Game;
 
+use App\ActivityType;
+use App\Models\ActivityEvent;
 use App\Models\City;
 use App\Models\Item;
 use App\Models\Skill;
@@ -138,6 +140,8 @@ class TradeAtBazaar
             }
 
             $user->increment('scrip', $scrip);
+
+            ActivityEvent::record($user, ActivityType::BazaarSale, quantity: $quantity);
 
             return ['scrip' => $scrip, 'barter_xp' => $this->trainBarter($user, $scrip)];
         });
