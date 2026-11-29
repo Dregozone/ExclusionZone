@@ -213,7 +213,7 @@ class User extends Authenticatable
             'city_action_perform' => 'Your current role cannot travel or perform city actions.',
             'chat_send' => 'Your current role cannot access radio chat.',
             'trade_create' => 'Your current role cannot access the trade board.',
-            'combat_initiate' => 'Your current role cannot scout combat contracts.',
+            'combat_initiate' => 'Your current role cannot start fights.',
             'equip_cosmetic' => 'You need premium access to equip cosmetics.',
             default => 'You cannot perform that action right now.',
         };
