@@ -8,6 +8,7 @@ use App\Actions\Game\DealWithTrouble;
 use App\Actions\Game\EatFood;
 use App\Actions\Game\EquipItem;
 use App\Actions\Game\EquipPremiumCosmetic;
+use App\Actions\Game\GuideFirstDay;
 use App\Actions\Game\StartUserWork;
 use App\Actions\Game\TradeAtBazaar;
 use App\Actions\Game\UseMedicalItem;
@@ -240,6 +241,13 @@ class GameActionController extends Controller
         }
 
         return to_route('dashboard')->with('status', $result['status']);
+    }
+
+    public function skipFirstDay(Request $request, GuideFirstDay $guideFirstDay): RedirectResponse
+    {
+        $guideFirstDay->skip($request->user());
+
+        return to_route('dashboard')->with('status', 'Guide closed. Everything was always open to you; the Survivor\'s Manual has the details whenever you want them.');
     }
 
     public function cancelWork(Request $request, CancelUserWork $cancelUserWork): RedirectResponse

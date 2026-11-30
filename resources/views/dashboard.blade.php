@@ -20,6 +20,25 @@
             <x-session-toast :toast="['text' => session('status')]" />
         @endif
 
+        {{-- First day: one step at a time, never a lock --}}
+        @if ($first_day)
+            <div class="ez-panel flex flex-wrap items-center gap-x-5 gap-y-3 border-amber-400/50 px-4 py-3" data-test="first-day">
+                <div class="flex items-center gap-2">
+                    <flux:icon.signal variant="micro" class="text-amber-300" />
+                    <p class="ez-label !text-amber-300">First day · step {{ $first_day['number'] }} of {{ $first_day['total'] }}</p>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="font-medium text-ez-ink" data-test="first-day-step">{{ $first_day['label'] }}</p>
+                    <p class="text-sm text-ez-muted">{{ $first_day['hint'] }}</p>
+                </div>
+                <div class="ez-meter w-28 text-amber-300" aria-hidden="true"><div class="ez-meter-fill" style="width: {{ (int) round(($first_day['number'] - 1) / max(1, $first_day['total']) * 100) }}%"></div></div>
+                <form method="POST" action="{{ route('first-day.skip') }}">
+                    @csrf
+                    <flux:button type="submit" size="sm" variant="ghost" data-test="first-day-skip">Skip the guide</flux:button>
+                </form>
+            </div>
+        @endif
+
         {{-- Survivor HUD: always-visible condition strip --}}
         <div class="ez-panel sticky top-2 z-10 px-4 py-3" data-work-live="hud" data-test="survivor-hud">
             <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -885,6 +904,7 @@
             :city="$city"
             :country="$country"
             :jobs="$jobs"
+            :highlight-tab="$first_day['tab'] ?? null"
         />
     </div>
 </x-layouts::app>

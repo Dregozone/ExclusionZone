@@ -9,6 +9,7 @@
     'city',
     'country',
     'jobs',
+    'highlightTab' => null,
 ])
 
 @php
@@ -43,7 +44,7 @@
 <div
     x-data="{
         open: sessionStorage.getItem('pda_open') === 'true',
-        tab: @js($tabs->keys()).includes(sessionStorage.getItem('pda_tab')) ? sessionStorage.getItem('pda_tab') : 'pack',
+        tab: @js($highlightTab) ?? (@js($tabs->keys()).includes(sessionStorage.getItem('pda_tab')) ? sessionStorage.getItem('pda_tab') : 'pack'),
         tabNames: @js($tabs->map(fn (array $tab): string => $tab[1])),
         alerts: @js($alerts),
         get alertTotal() {
@@ -588,7 +589,7 @@
                                                     @if ($stepCount > 2)
                                                         <span class="font-mono text-[10px] text-zinc-600">Step {{ $entry['userQuest']->current_step_index + 1 }}/{{ $stepCount }} ·</span>
                                                     @endif
-                                                    Objective: <span class="text-zinc-400">{{ $entry['current_step']->action_label }}</span> in <span class="text-zinc-400">{{ $entry['current_step']->city?->city }}</span>
+                                                    Objective: <span class="text-zinc-400">{{ $entry['current_step']->action_label }}</span>@if ($entry['current_step']->city) in <span class="text-zinc-400">{{ $entry['current_step']->city->city }}</span>@endif
                                                 </p>
                                                 @if ($entry['action_progress'] !== null)
                                                     <p class="mt-1 text-xs text-zinc-600">
@@ -783,6 +784,11 @@
                                 <button role="tab" type="button" @click="tab = '{{ $key }}'" :aria-selected="(tab === '{{ $key }}').toString()" :tabindex="tab === '{{ $key }}' ? 0 : -1" class="relative flex flex-1 flex-col items-center gap-0.5 px-1.5 py-2 sm:px-2 font-mono text-[10px] uppercase tracking-wide transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-emerald-500" :class="tab === '{{ $key }}' ? 'text-emerald-400' : 'text-zinc-500 hover:text-zinc-300'" aria-label="{{ $name }}" data-test="pda-tab-{{ $key }}">
                                     <svg class="h-[14px] w-[14px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}" /></svg>
                                     <span>{{ $label }}</span>
+                                    @if ($highlightTab === $key)
+                                        {{-- First day: the tab the current step needs --}}
+                                        <span class="pointer-events-none absolute inset-0.5 rounded-sm ring-1 ring-amber-300/80 shadow-[0_0_10px_rgba(252,211,77,0.45)]" data-test="pda-tab-highlight-{{ $key }}" aria-hidden="true"></span>
+                                        <span class="sr-only">, needed for your first day</span>
+                                    @endif
                                     @if (array_key_exists($key, $alerts))
                                         <span x-show="alerts.{{ $key }} > 0" @if ($alerts[$key] === 0) x-cloak @endif class="absolute top-1 right-[22%] size-2 rounded-full bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.9)]" data-test="pda-tab-alert-{{ $key }}"></span>
                                         <span class="sr-only" x-show="alerts.{{ $key }} > 0" x-text="`, ${alerts.{{ $key }}} new`"></span>

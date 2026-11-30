@@ -93,6 +93,13 @@ class AdvanceWorkLoop
 
         $cycle['status'] = trim("{$cycle['status']} {$hazards['injuries']}");
 
+        $guideFirstDay = app(GuideFirstDay::class);
+        $firstDayNotes = array_filter([$guideFirstDay->grantFirstWin($user, $work), $guideFirstDay->record($user, 'finish_cycle')]);
+
+        if ($firstDayNotes !== []) {
+            $cycle['status'] .= ' '.implode(' ', $firstDayNotes);
+        }
+
         $work->cycles_completed++;
         $work->xp_earned += $cycle['xp'];
         $work->last_cycle_summary = $cycle['status'];

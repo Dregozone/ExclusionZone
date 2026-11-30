@@ -139,6 +139,8 @@ class TradeAtBazaar
 
             $user->increment('scrip', $scrip);
 
+            app(GuideFirstDay::class)->record($user, 'bazaar_sell');
+
             return ['scrip' => $scrip, 'barter_xp' => $this->trainBarter($user, $scrip)];
         });
     }
