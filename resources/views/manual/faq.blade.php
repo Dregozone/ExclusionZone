@@ -10,6 +10,7 @@
             ['How do I level up a skill?', 'Do actions that train it. Going from level L to L+1 costs L × 100 XP. Each <a href="'.route('manual.skills').'">skill page</a> lists every action with its level requirement and XP.'],
             ['Why is an action locked?', 'Your level in its skill is lower than the action needs. The level is shown on the card and in every table here.'],
             ['Why does it say “Missing items”?', 'The action uses up items each cycle and you are short. Open the item in the manual to see where to get it.'],
+            ['What are daily contracts?', 'Three small goals on the Jobs tab of your PDA each day: work cycles of an action you can do where you stand, a bazaar sale, and a few travel legs. Each pays scrip and skill XP. Finish all three to grow your streak, which pays a bonus each day up to day '.config('contracts.streak_cap_days').'. Miss a day and it starts again. New contracts arrive at midnight UK time.'],
             ['Does work continue when I log out?', 'Yes. A work loop keeps paying out for up to 8 hours, until you stop it, or until you run out of the items it uses.'],
             ['Do I lose anything if I stop working?', 'Only the cycle in progress. Every finished cycle is paid out.'],
             ['Why are my timers slower than the table says?', 'Weather (rain +'.\App\Weather::Rain->timerIncreasePercent().'%, storm +'.\App\Weather::Storm->timerIncreasePercent().'%) and your condition (hunger, fatigue and wounds) stretch every timer. Each skill level makes that skill’s actions 1% faster.'],
