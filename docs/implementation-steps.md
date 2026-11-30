@@ -1,5 +1,7 @@
 # ExclusionZone Implementation Steps (Agent-Actionable)
 
+> **Historical.** These steps built the original 12-city MVP and are all done. See the "Current state" note at the top of `docs/spec.md` for what exists now.
+
 This document converts `docs/spec.md` and `docs/testPlan.md` into sequential implementation tasks. Execute steps in order.
 
 ## 1. Confirm scope and implementation baseline
