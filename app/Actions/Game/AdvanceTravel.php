@@ -77,6 +77,7 @@ class AdvanceTravel
         }
 
         app(GuideFirstDay::class)->record($user, 'travel');
+        app(TrackDailyContracts::class)->recordTravelLeg($user);
 
         $trouble = ($this->meetTroubleOnArrival)($user, $arrival, $work);
 

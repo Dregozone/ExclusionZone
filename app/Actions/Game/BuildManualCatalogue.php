@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Models\Quest;
 use App\Models\Skill;
 use App\Models\TroubleType;
+use App\Models\UserSkill;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -19,11 +20,6 @@ use Illuminate\Support\Str;
  */
 class BuildManualCatalogue
 {
-    /**
-     * Experience needed to climb from one level to the next is the current level times this.
-     */
-    public const XP_PER_LEVEL_STEP = 100;
-
     /**
      * Each skill level above 1 shortens an action's timer by this percentage.
      */
@@ -51,7 +47,7 @@ class BuildManualCatalogue
 
     public static function experienceToNextLevel(int $level): int
     {
-        return max(1, $level) * self::XP_PER_LEVEL_STEP;
+        return UserSkill::experienceForLevel($level);
     }
 
     /**
@@ -59,9 +55,7 @@ class BuildManualCatalogue
      */
     public static function totalExperienceForLevel(int $level): int
     {
-        $level = max(1, $level);
-
-        return intdiv(self::XP_PER_LEVEL_STEP * $level * ($level - 1), 2);
+        return UserSkill::totalExperienceForLevel($level);
     }
 
     /**

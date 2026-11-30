@@ -100,6 +100,15 @@ class AdvanceWorkLoop
             $cycle['status'] .= ' '.implode(' ', $firstDayNotes);
         }
 
+        // A fight round that didn't end the fight pays nothing, so it isn't a finished cycle for contracts.
+        if ($cycle['xp'] > 0 || $work->enemy_id === null) {
+            $contractLines = app(TrackDailyContracts::class)->recordCycle($user, $work->cityAction);
+
+            if ($contractLines !== []) {
+                $cycle['status'] .= ' '.implode(' ', $contractLines);
+            }
+        }
+
         $work->cycles_completed++;
         $work->xp_earned += $cycle['xp'];
         $work->last_cycle_summary = $cycle['status'];

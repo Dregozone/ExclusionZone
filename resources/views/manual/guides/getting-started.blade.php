@@ -117,7 +117,7 @@
 
                             @case('level')
                                 <p>
-                                    Getting from level <em>L</em> to <em>L</em>+1 takes <strong class="text-ez-ink">L × 100 XP</strong>, so level 2 costs 100 XP, level 3 another 200, and so on.
+                                    Each level costs a little more XP than the last: level 2 takes {{ number_format(\App\Models\UserSkill::experienceForLevel(1)) }} XP, level 3 another {{ number_format(\App\Models\UserSkill::experienceForLevel(2)) }}, and level 11 another {{ number_format(\App\Models\UserSkill::experienceForLevel(10)) }}. Reach 10, 25 and 50 for the Trained, Veteran and Expert titles.
                                     Each level also makes that skill's actions <strong class="text-ez-ink">1% faster</strong>, and unlocks actions with a higher level requirement.
                                 </p>
                                 <p><a href="{{ route('manual.skills') }}" class="text-ez-signal hover:underline" wire:navigate>Browse every skill and what it unlocks →</a></p>

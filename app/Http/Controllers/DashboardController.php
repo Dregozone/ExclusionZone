@@ -23,12 +23,16 @@ class DashboardController extends Controller
 
         $trackSurvivalNeeds->rest($request->user());
 
-        // Read fresh: settling the loop above may have just paid the first win.
-        $firstWinReport = User::query()->whereKey($request->user()->id)->value('first_win_report');
+        // Read fresh: settling the loops above may have just paid the first win or reached a milestone.
+        // One toast per visit: the first win goes first, and a milestone waits for the next visit.
+        $reports = User::query()->whereKey($request->user()->id)->first(['first_win_report', 'milestone_report']);
 
-        if ($firstWinReport !== null) {
-            $request->session()->now('toast', ['heading' => 'First haul!', 'text' => $firstWinReport, 'variant' => 'success']);
+        if ($reports->first_win_report !== null) {
+            $request->session()->now('toast', ['heading' => 'First haul!', 'text' => $reports->first_win_report, 'variant' => 'success']);
             $request->user()->forceFill(['first_win_report' => null])->save();
+        } elseif ($reports->milestone_report !== null) {
+            $request->session()->now('toast', ['heading' => 'Milestone reached', 'text' => $reports->milestone_report, 'variant' => 'success']);
+            $request->user()->forceFill(['milestone_report' => null])->save();
         }
 
         return view('dashboard', $buildCityMenuData($request->user()));
