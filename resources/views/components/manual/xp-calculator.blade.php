@@ -8,7 +8,7 @@
         from: 1,
         to: 10,
         actions: @js($actions),
-        total(level) { level = Math.max(1, Math.floor(level || 1)); return {{ \App\Actions\Game\BuildManualCatalogue::XP_PER_LEVEL_STEP }} * level * (level - 1) / 2 },
+        total(level) { level = Math.max(1, Math.floor(level || 1)); let sum = 0; for (let earlier = 1; earlier < level; earlier++) { sum += Math.max(1, Math.floor({{ config('progression.xp_base') }} * Math.pow(earlier, {{ config('progression.xp_exponent') }}))) } return sum },
         get needed() { return Math.max(0, this.total(this.to) - this.total(this.from)) },
         cycles(xp) { return xp > 0 ? Math.ceil(this.needed / xp) : '—' },
     }"

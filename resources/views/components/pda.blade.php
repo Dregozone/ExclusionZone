@@ -9,6 +9,8 @@
     'city',
     'country',
     'jobs',
+    'dailyContracts' => collect(),
+    'contractStreak' => 0,
 ])
 
 @php
@@ -559,6 +561,40 @@
 
                         {{-- CONTRACTS / JOBS tab --}}
                         <div x-show="tab === 'contracts'" class="space-y-4 p-4">
+                            {{-- Daily contracts --}}
+                            @if ($dailyContracts->isNotEmpty())
+                                <div class="space-y-2" data-test="daily-contracts">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600">Daily contracts</p>
+                                        <p class="font-mono text-[10px] uppercase tracking-wide {{ $contractStreak > 0 ? 'text-amber-400' : 'text-zinc-600' }}" data-test="contract-streak">
+                                            Streak {{ $contractStreak }} {{ Str::plural('day', $contractStreak) }}
+                                        </p>
+                                    </div>
+                                    @foreach ($dailyContracts as $contract)
+                                        <div @class([
+                                            'rounded-lg border p-3',
+                                            'border-emerald-700/50 bg-emerald-900/25' => $contract->isComplete(),
+                                            'border-zinc-800 bg-zinc-900/50' => ! $contract->isComplete(),
+                                        ]) data-test="daily-contract-{{ $contract->difficulty }}">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <p class="text-sm text-zinc-200">{{ $contract->objective() }}</p>
+                                                <span class="shrink-0 rounded-full border border-zinc-700 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide {{ $contract->isComplete() ? 'text-emerald-400' : 'text-zinc-400' }}">
+                                                    {{ $contract->isComplete() ? 'Done' : Str::headline($contract->difficulty) }}
+                                                </span>
+                                            </div>
+                                            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $contract->target }}" aria-valuenow="{{ $contract->progress }}" aria-label="{{ $contract->objective() }}">
+                                                <div class="h-full rounded-full {{ $contract->isComplete() ? 'bg-emerald-400' : 'bg-sky-400' }}" style="width: {{ $contract->progressPercent() }}%"></div>
+                                            </div>
+                                            <p class="mt-1.5 flex justify-between font-mono text-[10px] text-zinc-500">
+                                                <span>{{ number_format($contract->progress) }} / {{ number_format($contract->target) }}</span>
+                                                <span>+{{ $contract->reward_scrip }} scrip · +{{ $contract->reward_xp }} {{ $contract->skill?->display_name }} XP</span>
+                                            </p>
+                                        </div>
+                                    @endforeach
+                                    <p class="font-mono text-[10px] text-zinc-600">New contracts at midnight (UK time). Finish all three for a streak bonus: +{{ config('contracts.streak_bonus_scrip_per_day') }} scrip per streak day, up to {{ config('contracts.streak_cap_days') }}.</p>
+                                </div>
+                            @endif
+
                             <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600">Jobs</p>
 
                             {{-- Active quests --}}

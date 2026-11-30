@@ -891,6 +891,8 @@
             :city="$city"
             :country="$country"
             :jobs="$jobs"
+            :daily-contracts="$daily_contracts"
+            :contract-streak="$contract_streak"
         />
     </div>
 </x-layouts::app>
