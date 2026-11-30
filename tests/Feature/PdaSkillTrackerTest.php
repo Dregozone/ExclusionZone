@@ -4,6 +4,7 @@ use App\Models\Skill;
 use App\Models\User;
 
 test('each skill row shows its level, xp out of the next level and xp left', function () {
+    useLinearXpCurve();
     $user = User::factory()->create();
     $cooking = Skill::query()->where('key', 'cooking')->firstOrFail();
     $user->skills()->where('skill_id', $cooking->id)->update(['level' => 2, 'xp' => 40]);
@@ -41,6 +42,7 @@ test('a skill without its own picture falls back to the default scene', function
 });
 
 test('gaining experience carries leftover xp into the next level', function () {
+    useLinearXpCurve();
     $user = User::factory()->create();
     $userSkill = $user->skills()->firstOrFail();
     $userSkill->update(['level' => 2, 'xp' => 150]);
