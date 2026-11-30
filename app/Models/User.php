@@ -150,6 +150,31 @@ class User extends Authenticatable
         return $this->isAdmin() || $this->role_key === 'moderator';
     }
 
+    /**
+     * Titles earned from skill tier milestones, such as "Veteran Fishing", highest tier first.
+     *
+     * @return list<string>
+     */
+    public function earnedTitles(): array
+    {
+        $tiers = config('progression.tiers');
+
+        return $this->skills()
+            ->with('skill:id,display_name')
+            ->where('level', '>=', min(array_keys($tiers)))
+            ->orderByDesc('level')
+            ->get()
+            ->flatMap(fn (UserSkill $userSkill): array => collect($tiers)
+                ->filter(fn (string $tierName, int $tierLevel): bool => $userSkill->level >= $tierLevel)
+                ->reverse()
+                ->map(fn (string $tierName): string => "{$tierName} {$userSkill->skill?->display_name}")
+                ->values()
+                ->all())
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     public function hasPremiumEntitlement(): bool
     {
         return $this->premium_active || $this->role_key === 'premium';

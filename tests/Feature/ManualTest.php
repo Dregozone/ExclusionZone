@@ -90,6 +90,7 @@ test('a skill page lists its actions from the lowest level up with where to do t
 });
 
 test('a skill page starts the level ladder at the signed-in survivor’s own level', function () {
+    useLinearXpCurve();
     ['skill' => $skill] = manualFixture();
     $user = User::factory()->create();
     UserSkill::query()->where('user_id', $user->id)->where('skill_id', $skill->id)->update(['level' => 7, 'xp' => 40]);
@@ -176,7 +177,7 @@ test('the manual uses the same levelling curve as the game', function () {
 
     expect($skillProgress->level)->toBe(10)
         ->and($skillProgress->xp)->toBe(0)
-        ->and(BuildManualCatalogue::experienceToNextLevel(10))->toBe(1000);
+        ->and(BuildManualCatalogue::experienceToNextLevel(10))->toBe(1116);
 });
 
 test('the manual shortens timers by skill level but never below the minimum', function (int $level, int $seconds) {

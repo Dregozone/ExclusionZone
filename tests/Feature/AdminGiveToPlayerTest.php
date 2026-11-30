@@ -86,6 +86,7 @@ test('admin cannot give fewer than one item', function () {
 });
 
 test('admin giving skill experience levels the player up as far as it allows', function () {
+    useLinearXpCurve();
     $admin = User::factory()->admin()->create();
     $player = User::factory()->create();
     $skill = Skill::query()->firstOrFail();
@@ -108,6 +109,7 @@ test('admin giving skill experience levels the player up as far as it allows', f
 });
 
 test('admin can give experience in a skill the player has no progress row for', function () {
+    useLinearXpCurve();
     $admin = User::factory()->admin()->create();
     $player = User::factory()->create();
     $skill = Skill::query()->create(['key' => 'salvage_diving', 'display_name' => 'Salvage Diving', 'description' => 'Diving for scrap.']);

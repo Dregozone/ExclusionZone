@@ -168,6 +168,7 @@ test('a multi-stop route stops at a troubled city and carries on once the way is
 // ── Attacking ────────────────────────────────────────────────────────────────
 
 test('winning a fight clears the trouble, pays combat XP and loot, and costs part of the damage', function () {
+    useLinearXpCurve();
     $looters = onlyBarricadeLooters(damage: 10);
     [$user] = survivorHeldByTrouble($looters);
     Lottery::alwaysWin();

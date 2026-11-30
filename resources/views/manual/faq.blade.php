@@ -7,7 +7,7 @@
             ['Is it free?', 'Yes. Premium only adds cosmetics: outfits, themes and flair. It never adds strength, skills or items.'],
         ],
         'Skills & work' => [
-            ['How do I level up a skill?', 'Do actions that train it. Going from level L to L+1 costs L × 100 XP. Each <a href="'.route('manual.skills').'">skill page</a> lists every action with its level requirement and XP.'],
+            ['How do I level up a skill?', 'Do actions that train it. Each level costs a little more XP than the last; the XP and levels table in the skills guide lists them all. Each <a href="'.route('manual.skills').'">skill page</a> lists every action with its level requirement and XP.'],
             ['Why is an action locked?', 'Your level in its skill is lower than the action needs. The level is shown on the card and in every table here.'],
             ['Why does it say “Missing items”?', 'The action uses up items each cycle and you are short. Open the item in the manual to see where to get it.'],
             ['Does work continue when I log out?', 'Yes. A work loop keeps paying out for up to 8 hours, until you stop it, or until you run out of the items it uses.'],

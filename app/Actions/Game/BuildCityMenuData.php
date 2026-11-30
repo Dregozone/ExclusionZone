@@ -15,6 +15,7 @@ use App\Models\Skill;
 use App\Models\User;
 use App\Models\UserEquipment;
 use App\Models\UserQuest;
+use App\Models\UserSkill;
 use App\Models\UserWork;
 use App\Weather;
 use Illuminate\Support\Collection;
@@ -418,7 +419,7 @@ class BuildCityMenuData
     {
         $skillProgress = $activeWork->skill_key === null ? null : $user->skillFor($activeWork->skill_key);
         $currentLevel = $skillProgress?->level ?? 1;
-        $nextLevelXp = $currentLevel * 100;
+        $nextLevelXp = UserSkill::experienceForLevel($currentLevel);
         $currentXp = $skillProgress?->xp ?? 0;
         $title = match (true) {
             $activeWork->isCityAction() => 'Working on '.($activeWork->cityAction?->label ?? 'city action'),

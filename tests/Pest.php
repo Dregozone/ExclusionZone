@@ -48,3 +48,12 @@ function something()
 {
     // ..
 }
+
+/**
+ * Level with the original linear curve (level × 100 XP per level) so a test can check exact levelling
+ * arithmetic without depending on the tuned curve in config/progression.php.
+ */
+function useLinearXpCurve(): void
+{
+    config(['progression.xp_base' => 100, 'progression.xp_exponent' => 1]);
+}

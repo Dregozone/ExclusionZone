@@ -35,7 +35,7 @@
         <x-manual.callout class="mt-4">No work you can do yet for a skill? The library in {{ \App\Actions\Game\StudyAtLibrary::CITY_NAME }} teaches any skill for goods. Each item is worth {{ \App\Actions\Game\StudyAtLibrary::XP_PER_BARTER_VALUE }} XP per rarity step (Common {{ \App\Actions\Game\StudyAtLibrary::XP_PER_BARTER_VALUE }}, Uncommon {{ \App\Actions\Game\StudyAtLibrary::XP_PER_BARTER_VALUE * 2 }}, and so on), and a lesson takes {{ \App\Actions\Game\StudyAtLibrary::SECONDS_PER_XP }} seconds per XP. It costs more than learning on the job, but it gets a skill started.</x-manual.callout>
     </x-manual.section>
 
-    <x-manual.section id="xp" title="XP and levels" intro="Climbing from level L to L+1 costs L × 100 XP. There is no level cap.">
+    <x-manual.section id="xp" title="XP and levels" intro="Each level costs a little more than the last: the first ten come quickly, and the climb to 50 is a long haul. Reaching level 10, 25 and 50 in a skill makes you Trained, Veteran and Expert, with a radio shout-out and a title to display. There is no level cap.">
         <div class="ez-panel overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>
