@@ -7,6 +7,12 @@
 ])
 
 {{-- Radio traffic reads like a phosphor terminal log; your own transmissions sit right in signal teal. --}}
+@if ($message->is_announcement)
+    <p {{ $attributes->class(['flex items-center justify-center gap-2 py-1 text-center font-mono text-[11px] uppercase tracking-wider text-amber-300']) }} data-test="radio-announcement">
+        <flux:icon.trophy variant="micro" class="shrink-0" />
+        <span>{{ $message->user?->name ?? 'A survivor' }} {{ $message->body }}</span>
+    </p>
+@else
 <div {{ $attributes->class([
     'flex items-end gap-2',
     'flex-row-reverse' => $isOwn,
@@ -31,7 +37,7 @@
             'justify-end text-emerald-300' => $isOwn,
             'text-ez-phosphor' => ! $isOwn,
         ])>
-            <span class="truncate">{{ $message->user?->name ?? 'Unknown' }}</span>
+            <span class="truncate">{{ $message->user?->name ?? 'Unknown' }}@if ($message->user?->display_title) <span class="normal-case tracking-normal text-amber-300/90" data-test="radio-title">· {{ $message->user->display_title }}</span>@endif</span>
             <time class="shrink-0 text-zinc-500 normal-case tracking-normal" datetime="{{ $message->created_at->toIso8601String() }}">{{ $message->created_at->format($compact ? 'H:i' : 'd M, H:i') }}</time>
         </p>
         <p @class([
@@ -71,3 +77,4 @@
         @endunless
     </div>
 </div>
+@endif

@@ -18,11 +18,13 @@ class RadioMessage extends Model
     protected $fillable = [
         'user_id',
         'body',
+        'is_announcement',
     ];
 
     protected function casts(): array
     {
         return [
+            'is_announcement' => 'boolean',
             'hidden_at' => 'datetime',
         ];
     }

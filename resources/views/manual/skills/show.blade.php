@@ -56,7 +56,7 @@
                 level: {{ (int) ($playerLevel ?? 1) }},
                 isPlayer: {{ $playerLevel !== null ? 'true' : 'false' }},
                 unlocks: @js($unlockLevels->values()),
-                total(level) { level = Math.max(1, Math.floor(level || 1)); return {{ BuildManualCatalogue::XP_PER_LEVEL_STEP }} * level * (level - 1) / 2 },
+                total(level) { level = Math.max(1, Math.floor(level || 1)); let sum = 0; for (let earlier = 1; earlier < level; earlier++) { sum += Math.max(1, Math.floor({{ config('progression.xp_base') }} * Math.pow(earlier, {{ config('progression.xp_exponent') }}))) } return sum },
                 get next() { return this.unlocks.find((unlock) => unlock > this.level) ?? null },
                 get unlockedCount() { return @js($rows->map(fn ($row) => $row['action']->min_level)->values()).filter((needed) => needed <= this.level).length },
                 xpTo(target) { return Math.max(0, this.total(target) - this.total(this.level) - {{ (int) ($playerXp ?? 0) }} * (this.isPlayer && this.level === {{ (int) ($playerLevel ?? 1) }} ? 1 : 0)) },

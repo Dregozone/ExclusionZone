@@ -161,6 +161,7 @@ test('interacting with a non-item step advances the quest and stores note', func
 });
 
 test('completing the last step marks quest as completed and grants xp reward', function () {
+    useLinearXpCurve();
     $user = User::factory()->create();
     $city = $user->location->city;
     $skill = Skill::query()->first();

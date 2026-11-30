@@ -34,7 +34,7 @@ class RadioHistory extends Component
     {
         return RadioMessage::query()
             ->visible()
-            ->with('user:id,name')
+            ->with('user:id,name,display_title')
             ->where('created_at', '>=', today())
             ->oldest('id')
             ->get();
