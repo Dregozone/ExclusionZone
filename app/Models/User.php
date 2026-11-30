@@ -59,6 +59,8 @@ class User extends Authenticatable
             'recovering_until' => 'datetime',
             'scrip' => 'integer',
             'show_city_on_profile' => 'boolean',
+            'contract_streak' => 'integer',
+            'contract_streak_date' => 'date',
             'radio_seen_message_id' => 'integer',
             'trades_seen_at' => 'datetime',
             'contracts_seen_keys' => 'array',
@@ -149,6 +151,31 @@ class User extends Authenticatable
     public function isModerator(): bool
     {
         return $this->isAdmin() || $this->role_key === 'moderator';
+    }
+
+    /**
+     * Titles earned from skill tier milestones, such as "Veteran Fishing", highest tier first.
+     *
+     * @return list<string>
+     */
+    public function earnedTitles(): array
+    {
+        $tiers = config('progression.tiers');
+
+        return $this->skills()
+            ->with('skill:id,display_name')
+            ->where('level', '>=', min(array_keys($tiers)))
+            ->orderByDesc('level')
+            ->get()
+            ->flatMap(fn (UserSkill $userSkill): array => collect($tiers)
+                ->filter(fn (string $tierName, int $tierLevel): bool => $userSkill->level >= $tierLevel)
+                ->reverse()
+                ->map(fn (string $tierName): string => "{$tierName} {$userSkill->skill?->display_name}")
+                ->values()
+                ->all())
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public function hasPremiumEntitlement(): bool

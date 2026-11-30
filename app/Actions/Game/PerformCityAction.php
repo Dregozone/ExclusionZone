@@ -247,7 +247,7 @@ class PerformCityAction
         return Lottery::odds($weather->itemLossChancePercent(), 100)->choose();
     }
 
-    private function createSkillProgress(User $user, string $skillKey): UserSkill
+    public function createSkillProgress(User $user, string $skillKey): UserSkill
     {
         $skill = Skill::query()->where('key', $skillKey)->firstOrFail();
 

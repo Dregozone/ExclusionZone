@@ -64,6 +64,7 @@ test('a lesson takes six seconds per XP and keeps the payment in the pack until 
 });
 
 test('finishing a lesson takes the payment and teaches XP by the goods barter value', function () {
+    useLinearXpCurve();
     $user = libraryPlayerIn('Gdansk');
     $water = giveLibraryPayment($user, 'clean_water', 25);
     $engineering = Skill::query()->where('key', 'engineering')->firstOrFail();

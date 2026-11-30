@@ -139,6 +139,8 @@ class TradeAtBazaar
 
             $user->increment('scrip', $scrip);
 
+            app(TrackDailyContracts::class)->recordBazaarSale($user, $scrip);
+
             return ['scrip' => $scrip, 'barter_xp' => $this->trainBarter($user, $scrip)];
         });
     }

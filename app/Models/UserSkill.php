@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\SkillTierReached;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -31,6 +32,7 @@ class UserSkill extends Model
      */
     public function gainExperience(int $xp): int
     {
+        $startingLevel = (int) $this->level;
         $levelsGained = 0;
         $this->xp += $xp;
 
@@ -46,7 +48,53 @@ class UserSkill extends Model
 
         $this->save();
 
+        foreach (config('progression.tiers') as $tierLevel => $tierName) {
+            if ($startingLevel < $tierLevel && $this->level >= $tierLevel) {
+                SkillTierReached::dispatch($this, $tierName);
+            }
+        }
+
         return $levelsGained;
+    }
+
+    /**
+     * XP needed within a level to reach the next one, from the curve in config/progression.php.
+     */
+    public static function experienceForLevel(int $level): int
+    {
+        $level = max(1, $level);
+
+        return max(1, (int) floor(config('progression.xp_base') * ($level ** config('progression.xp_exponent'))));
+    }
+
+    /**
+     * Total XP earned from a fresh level 1 to reach the given level.
+     */
+    public static function totalExperienceForLevel(int $level): int
+    {
+        $total = 0;
+
+        for ($earlierLevel = 1; $earlierLevel < $level; $earlierLevel++) {
+            $total += self::experienceForLevel($earlierLevel);
+        }
+
+        return $total;
+    }
+
+    /**
+     * The tier name a level belongs to: Novice below the first milestone.
+     */
+    public static function tierForLevel(int $level): string
+    {
+        $tier = 'Novice';
+
+        foreach (config('progression.tiers') as $tierLevel => $tierName) {
+            if ($level >= $tierLevel) {
+                $tier = $tierName;
+            }
+        }
+
+        return $tier;
     }
 
     /**
@@ -54,7 +102,7 @@ class UserSkill extends Model
      */
     public function xpForNextLevel(): int
     {
-        return $this->level * 100;
+        return self::experienceForLevel((int) $this->level);
     }
 
     /**
