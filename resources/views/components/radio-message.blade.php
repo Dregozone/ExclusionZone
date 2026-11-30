@@ -2,6 +2,8 @@
     'message',
     'isOwn' => false,
     'compact' => false,
+    'canHide' => false,
+    'canMute' => false,
 ])
 
 {{-- Radio traffic reads like a phosphor terminal log; your own transmissions sit right in signal teal. --}}
@@ -39,5 +41,33 @@
             'text-xs' => $compact,
             'text-sm' => ! $compact,
         ])>{{ $message->body }}</p>
+
+        @unless ($isOwn && ! $canHide)
+            {{-- Report for everyone; hide and mute for moderators. --}}
+            <div x-data="{ muting: false }" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[9px] uppercase tracking-wider text-zinc-500" data-test="radio-message-controls">
+                @unless ($isOwn)
+                    <button type="button" wire:click="reportMessage({{ $message->id }})" wire:confirm="Report this message to the admins?" class="hover:text-amber-300" data-test="radio-report-{{ $message->id }}">Report</button>
+                @endunless
+                @if ($canHide)
+                    <button type="button" wire:click="hideMessage({{ $message->id }})" wire:confirm="Hide this message for everyone?" class="hover:text-red-300" data-test="radio-hide-{{ $message->id }}">Hide</button>
+                @endif
+                @if ($canMute && ! $isOwn)
+                    <button type="button" @click="muting = ! muting" class="hover:text-red-300" :aria-expanded="muting.toString()" data-test="radio-mute-{{ $message->id }}">Mute sender</button>
+                    <form x-show="muting" x-cloak class="flex w-full flex-wrap items-center gap-1.5 normal-case tracking-normal"
+                        x-data="{ minutes: {{ array_key_first(config('radio.mute_durations')) }}, reason: '' }"
+                        @submit.prevent="$wire.muteSender({{ $message->id }}, Number(minutes), reason); muting = false">
+                        <label class="sr-only" for="mute-length-{{ $message->id }}">Mute length</label>
+                        <select id="mute-length-{{ $message->id }}" x-model="minutes" class="rounded-sm border border-zinc-700 bg-zinc-950 px-1.5 py-1 text-[11px] text-zinc-200">
+                            @foreach (config('radio.mute_durations') as $minutes => $label)
+                                <option value="{{ $minutes }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <label class="sr-only" for="mute-reason-{{ $message->id }}">Reason</label>
+                        <input id="mute-reason-{{ $message->id }}" x-model="reason" required maxlength="255" placeholder="Reason (they'll see it)" class="min-w-0 flex-1 rounded-sm border border-zinc-700 bg-zinc-950 px-1.5 py-1 text-[11px] text-zinc-200">
+                        <button type="submit" class="rounded-sm border border-red-500/50 px-2 py-1 text-[11px] text-red-300 hover:bg-red-950">Mute</button>
+                    </form>
+                @endif
+            </div>
+        @endunless
     </div>
 </div>

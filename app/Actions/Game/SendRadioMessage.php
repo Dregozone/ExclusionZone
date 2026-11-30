@@ -6,7 +6,7 @@ use App\Events\RadioMessageSent;
 use App\Models\RadioMessage;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 class SendRadioMessage
@@ -24,13 +24,18 @@ class SendRadioMessage
             throw new AuthorizationException($denialReason);
         }
 
-        $mutedUntil = $user->activeMutes()->max('ends_at');
+        $mute = $user->activeMutes()->latest('ends_at')->first();
 
-        if ($mutedUntil !== null) {
-            throw new AuthorizationException('You are muted on the radio until '.Carbon::parse($mutedUntil)->format('H:i').'.');
+        if ($mute !== null) {
+            throw new AuthorizationException('You are muted on the radio until '.$mute->endsAtLabel().($mute->reason ? ": {$mute->reason}" : '.'));
         }
 
-        $radioMessage = $user->radioMessages()->create(['body' => trim($body)]);
+        $body = trim($body);
+        $this->ensureNotFlooding($user, $body);
+
+        $radioMessage = $user->radioMessages()->create(['body' => $body]);
+
+        RateLimiter::hit(self::rateLimitKey($user), 60);
 
         try {
             broadcast(new RadioMessageSent($radioMessage))->toOthers();
@@ -39,5 +44,32 @@ class SendRadioMessage
         }
 
         return $radioMessage;
+    }
+
+    public static function rateLimitKey(User $user): string
+    {
+        return "radio-messages:{$user->id}";
+    }
+
+    /**
+     * At most a few messages a minute, and never the same message twice in a row within the duplicate window.
+     *
+     * @throws AuthorizationException
+     */
+    private function ensureNotFlooding(User $user, string $body): void
+    {
+        $key = self::rateLimitKey($user);
+
+        if (RateLimiter::tooManyAttempts($key, (int) config('radio.messages_per_minute'))) {
+            throw new AuthorizationException('Easy on the mic: you can send '.config('radio.messages_per_minute').' messages a minute. Try again in '.RateLimiter::availableIn($key).' seconds.');
+        }
+
+        $lastMessage = $user->radioMessages()->latest('id')->first();
+
+        if ($lastMessage !== null
+            && $lastMessage->body === $body
+            && $lastMessage->created_at->gt(now()->subSeconds((int) config('radio.duplicate_window_seconds')))) {
+            throw new AuthorizationException('You just sent that. Say something new, or wait a minute to repeat it.');
+        }
     }
 }

@@ -27,6 +27,7 @@ class FeedbackReport extends Model
         'title',
         'details',
         'resolved_at',
+        'radio_message_id',
     ];
 
     protected function casts(): array
@@ -40,6 +41,14 @@ class FeedbackReport extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The radio message a radio report is about.
+     */
+    public function radioMessage(): BelongsTo
+    {
+        return $this->belongsTo(RadioMessage::class);
     }
 
     public function isResolved(): bool
