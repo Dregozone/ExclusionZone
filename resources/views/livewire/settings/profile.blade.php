@@ -29,6 +29,14 @@
             </div>
         </form>
 
+        <div class="my-6 space-y-2" data-test="profile-privacy">
+            <flux:checkbox wire:model.live="showCityOnProfile" :label="__('Show my current city on my survivor profile')" />
+            <flux:text class="text-sm">
+                {{ __('Off by default. Your profile never shows your email.') }}
+                <flux:link :href="route('survivors.show', auth()->user())" wire:navigate>{{ __('View your profile') }}</flux:link>
+            </flux:text>
+        </div>
+
         @if ($this->showDeleteUser)
             <livewire:settings.delete-user-form />
         @endif

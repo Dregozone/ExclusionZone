@@ -58,6 +58,7 @@ class User extends Authenticatable
             'rested_at' => 'datetime',
             'recovering_until' => 'datetime',
             'scrip' => 'integer',
+            'show_city_on_profile' => 'boolean',
             'radio_seen_message_id' => 'integer',
             'trades_seen_at' => 'datetime',
             'contracts_seen_keys' => 'array',

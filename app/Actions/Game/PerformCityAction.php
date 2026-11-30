@@ -263,17 +263,6 @@ class PerformCityAction
      */
     public function applyExperience(UserSkill $skillProgress, int $xp): int
     {
-        $levelsGained = 0;
-        $skillProgress->xp += $xp;
-
-        while ($skillProgress->xp >= ($skillProgress->level * 100)) {
-            $skillProgress->xp -= $skillProgress->level * 100;
-            $skillProgress->level++;
-            $levelsGained++;
-        }
-
-        $skillProgress->save();
-
-        return $levelsGained;
+        return $skillProgress->gainExperience($xp);
     }
 }
