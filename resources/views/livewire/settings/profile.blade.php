@@ -29,6 +29,17 @@
             </div>
         </form>
 
+        <form wire:submit="updateDisplayTitle" class="my-6 w-full space-y-4" data-test="display-title-form">
+            <flux:select wire:model="displayTitle" :label="__('Title')" :description="__('Shown beside your name on the radio. Earn titles by reaching Trained (10), Veteran (25) and Expert (50) in a skill.')">
+                <flux:select.option value="">{{ __('No title') }}</flux:select.option>
+                @foreach ($this->earnedTitles as $earnedTitle)
+                    <flux:select.option :value="$earnedTitle">{{ $earnedTitle }}</flux:select.option>
+                @endforeach
+            </flux:select>
+
+            <flux:button type="submit">{{ __('Save title') }}</flux:button>
+        </form>
+
         @if ($this->showDeleteUser)
             <livewire:settings.delete-user-form />
         @endif

@@ -30,7 +30,7 @@ class RadioHistory extends Component
     public function messages(): Collection
     {
         return RadioMessage::query()
-            ->with('user:id,name')
+            ->with('user:id,name,display_title')
             ->where('created_at', '>=', today())
             ->oldest('id')
             ->get();
