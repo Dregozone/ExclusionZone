@@ -3,6 +3,7 @@
 namespace App\Actions\Game;
 
 use App\Livewire\RadioChat;
+use App\Models\DailyContract;
 use App\Models\Quest;
 use App\Models\RadioMessage;
 use App\Models\Trade;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * What is new on the survivor's PDA since they last looked: radio messages from other survivors,
  * trades that changed (such as a request, an accepted request or a new offer on the table), and on
- * the Jobs tab a newly unlocked story chapter or a job step ready to hand in where they stand. The
+ * the Jobs tab a newly finished daily contract, a newly unlocked story chapter or a job step ready to hand in where they stand. The
  * PDA shows these as a red bell until the tab is opened.
  */
 class TrackPdaAlerts
@@ -64,6 +65,9 @@ class TrackPdaAlerts
         $buildCityMenuData = new BuildCityMenuData;
 
         return [
+            ...app(TrackDailyContracts::class)->forToday($user)
+                ->filter->isComplete()
+                ->map(fn (DailyContract $contract): string => "daily:{$contract->id}"),
             ...$buildCityMenuData->availableStoryQuests($user)->map(fn (Quest $quest): string => "story:{$quest->id}"),
             ...$buildCityMenuData->questStepActionsFor($user, $user->location?->city)
                 ->map(fn (array $stepAction): string => "step:{$stepAction['user_quest_id']}:{$stepAction['step']->id}"),
