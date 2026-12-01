@@ -37,7 +37,14 @@
             'justify-end text-emerald-300' => $isOwn,
             'text-ez-phosphor' => ! $isOwn,
         ])>
-            <span class="truncate">{{ $message->user?->name ?? 'Unknown' }}@if ($message->user?->display_title) <span class="normal-case tracking-normal text-amber-300/90" data-test="radio-title">· {{ $message->user->display_title }}</span>@endif</span>
+            <span class="truncate">
+                @if ($message->user)
+                    <a href="{{ route('survivors.show', $message->user) }}" class="hover:underline" wire:navigate>{{ $message->user->name }}</a>
+                @else
+                    Unknown
+                @endif
+                @if ($message->user?->display_title) <span class="normal-case tracking-normal text-amber-300/90" data-test="radio-title">· {{ $message->user->display_title }}</span>@endif
+            </span>
             <time class="shrink-0 text-zinc-500 normal-case tracking-normal" datetime="{{ $message->created_at->toIso8601String() }}">{{ $message->created_at->format($compact ? 'H:i' : 'd M, H:i') }}</time>
         </p>
         <p @class([
