@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Game\BuildCityMenuData;
 use App\Livewire\Admin\ChangeUserRole as ChangeUserRolePage;
 use App\Models\City;
 use App\Models\CityAction;
@@ -466,4 +467,16 @@ test('flashed status messages show as a ten second toast instead of an inline ca
         ->assertSee('Travel started.')
         ->assertSee('duration: 10000', false)
         ->assertDontSee('border-emerald-500/30', false);
+});
+
+test('the placeholder combat hook is gone from the city menu and its route', function () {
+    $user = User::factory()->create();
+
+    $hooks = app(BuildCityMenuData::class)($user)['hooks'];
+
+    expect($hooks->pluck('route')->all())->toBe(['chat', 'trade']);
+
+    $this->actingAs($user)
+        ->post(route('feature-hook.store', 'combat'))
+        ->assertNotFound();
 });
