@@ -143,7 +143,6 @@ class BuildCityMenuData
             'hooks' => collect([
                 ['key' => 'chat_send', 'route' => 'chat', 'label' => 'Open radio chat', 'description' => 'Check survivor chatter and faction rumors.'],
                 ['key' => 'trade_create', 'route' => 'trade', 'label' => 'Review trade board', 'description' => 'Price out scavenged loot and swap supplies.'],
-                ['key' => 'combat_initiate', 'route' => 'combat', 'label' => 'Scout combat contracts', 'description' => 'Preview PvE and PvP danger hooks for the next pass.'],
             ])->map(fn (array $hook): array => [
                 ...$hook,
                 'available' => $user->canPerformTask($hook['key']),

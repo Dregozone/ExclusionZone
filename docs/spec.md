@@ -1,5 +1,13 @@
 # ExclusionZone Specification (Initial Draft)
 
+> **Current state (November 2026).** This is the original specification and is kept as written. The game has been built past it:
+>
+> - **Built:** the access model and role/task matrix (§3, §6); the world (§4.2), now 23 cities in 15 countries rather than the 12-city seed; city actions and skill progression (§4.3, §8) as timed, repeating work loops; timed, multi-leg travel; weather that rolls hourly and trouble at city edges (§10's overlays); PvE combat; survival needs (hunger, fatigue, health, radiation); quests; a bazaar; player-to-player trading at trade posts; global radio chat on channel 7; premium cosmetics that can be equipped (§9; showing them in the game is still to come); admin role changes with an audit log; the moderator mute action (no moderator screen yet); the Survivor's Manual; player feedback and idea voting.
+> - **Not built yet:** PvP, proximity and faction channels, faction contracts, defence events, district expeditions, emotes and expanded loadout slots.
+> - **§11's open questions are still open.** The current build makes working choices (premium is either the premium role or a premium flag on the account; there is no PvP; weather and trouble change over time; travel is timed; guests don't see chat; only global chat is realtime), but none has been formally decided.
+>
+> `docs/opportunities.md` holds the ranked backlog of what to build next.
+
 ## 1. Project Overview
 ExclusionZone is a text-based online multiplayer RPG (MMORPG) set in a post-nuclear-war world (modern day to near-future, ~10 years ahead). Gameplay is inspired by syrnia.com-style interaction loops and adapted to survival, scavenging, social play, and city-based progression.
 

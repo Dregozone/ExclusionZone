@@ -1,23 +1,28 @@
 # ExclusionZone
 
-ExclusionZone is a text-based post-nuclear multiplayer RPG prototype built with Laravel 13, Livewire 4, Flux UI, Tailwind CSS, and Alpine.js. The MVP focuses on a playable city-driven survival loop: travel, perform city actions, gain skill XP, collect loot, and progress your survivor.
+ExclusionZone is a text-based post-nuclear multiplayer RPG prototype built with Laravel 13, Livewire 4, Flux UI, Tailwind CSS, and Alpine.js. Survivors pick timed work in their city, come back to skill XP and loot, keep themselves fed and rested, and travel, fight, trade and talk their way across a world of 23 cities in 15 countries.
 
 ## Introduction
 
-This repository implements the MVP described in:
+The game started from the MVP in `docs/spec.md` and has grown well past it (see the "Current state" note at the top of the spec).
 
-- `docs/spec.md`
-- `docs/implementation-steps.md`
-- `docs/testPlan.md`
+What's in the game now:
 
-Current MVP highlights:
-
-- Role/task access model (`admin`, `moderator`, `premium`, `user`, `guest`)
-- Seeded world with 6 countries and 12 cities
-- City-specific action menus driven by player location
-- Skill progression + inventory rewards from city actions
-- Premium cosmetics that are cosmetic-only (no gameplay advantage)
-- Moderator mute flow and admin role-change flow with audit logging
+- **World:** 23 cities in 15 countries, linked by timed travel routes (multi-leg journeys can be queued), each with its own actions, biome, weather and trouble. A public world map shows it all.
+- **Work loops:** pick a city action and it repeats on a timer for up to 8 hours, paying out skill XP and loot each cycle, even while you're offline (`work:advance-loops` runs every minute).
+- **Survival needs:** hunger, fatigue and health slow your timers; food, rest, medicine and radiation all matter.
+- **Combat:** PvE fights against enemies, with weapons, armour, accuracy and defence, and a death and recovery flow.
+- **Trouble:** danger waiting at the edge of some cities: fight, buy your way in, or run.
+- **Gear and the pack:** equip wearables and weapons; some actions need gear or items.
+- **Quests:** story quests and recurring jobs from field contacts, including multi-step ones.
+- **Bazaar:** sell loot for scrip and buy supplies at each city's market.
+- **Trading:** swap items with other survivors at trade posts.
+- **Radio:** channel 7 chat across the Zone, with a history page.
+- **Brain Scorcher and the library:** odd ways to turn items and time into progress.
+- **Survivor's Manual:** guides, skills, locations, items, quests, an XP calculator and an FAQ.
+- **Feedback and ideas:** players report bugs and vote on ideas; admins triage them.
+- **Roles and staff tools:** `admin`, `moderator`, `premium`, `user` and `guest` roles, admin editors for the world, items, enemies, skills and quests, role changes with an audit log, and moderator mutes.
+- **Premium:** cosmetics only. Nobody buys strength.
 
 ## Prerequisites
 
@@ -65,14 +70,16 @@ composer run dev
 
 This starts Laravel, queue worker, and Vite concurrently.
 
-### MVP flow
+### Playing
 
-1. Open the home page and register/login.
-2. Enter the **City Menu** dashboard.
-3. Travel between connected cities.
-4. Perform city actions to gain XP and loot.
-5. Equip premium cosmetics (premium users) without stat/resource bonuses.
-6. Use moderation/admin tools when authenticated with appropriate roles.
+1. Open the home page and register or log in.
+2. Enter the **City Menu**, pick an action and start a work loop.
+3. Come back to collect XP and loot; eat, rest and equip what you find.
+4. Sell at the bazaar, trade with other survivors, chat on the radio and take on quests.
+5. Travel to connected cities for harder work, better loot and more trouble.
+6. Use the moderation and admin tools when signed in with the right role.
+
+The Survivor's Manual (`/manual`) explains every system in game terms.
 
 ## Testing and Validation
 
@@ -111,9 +118,10 @@ When reporting, include:
 
 Project planning and implementation documents:
 
-- `docs/spec.md`
-- `docs/implementation-steps.md`
-- `docs/testPlan.md`
+- `docs/spec.md`: the original specification, with a note on what's built
+- `docs/implementation-steps.md`: the original MVP build plan
+- `docs/testPlan.md`: the test plan and coverage matrix
+- `docs/opportunities.md`: the ranked backlog of what to build next
 
 ## License
 
