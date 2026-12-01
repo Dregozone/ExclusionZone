@@ -2,6 +2,8 @@
 
 namespace App\Actions\Game;
 
+use App\ActivityType;
+use App\Models\ActivityEvent;
 use App\Models\City;
 use App\Models\User;
 use App\Models\UserWork;
@@ -76,6 +78,7 @@ class AdvanceTravel
             return $this->endRoute($user, $work, $exception->getMessage().' You stayed in '.($user->location?->city?->city ?? 'your current city').'.');
         }
 
+        ActivityEvent::record($user, ActivityType::TravelLeg);
         app(GuideFirstDay::class)->record($user, 'travel');
         app(TrackDailyContracts::class)->recordTravelLeg($user);
 

@@ -2,6 +2,8 @@
 
 namespace App\Actions\Game;
 
+use App\ActivityType;
+use App\Models\ActivityEvent;
 use App\Models\City;
 use App\Models\CityAction;
 use App\Models\Item;
@@ -55,6 +57,7 @@ class StartUserWork
             'enemy_health' => $enemy?->health,
         ]);
 
+        ActivityEvent::record($user, ActivityType::LoopStarted, $action->id);
         app(GuideFirstDay::class)->record($user, 'start_loop');
 
         return $work;

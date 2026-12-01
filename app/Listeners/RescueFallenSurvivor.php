@@ -3,7 +3,9 @@
 namespace App\Listeners;
 
 use App\Actions\Game\FindNearestTradePost;
+use App\ActivityType;
 use App\Events\SurvivorDied;
+use App\Models\ActivityEvent;
 use App\Models\City;
 use App\Models\InventoryItem;
 use App\Models\User;
@@ -24,6 +26,8 @@ class RescueFallenSurvivor
         $fellIn = $user->location?->city;
 
         DB::transaction(function () use ($user, $fellIn, $event): void {
+            ActivityEvent::record($user, ActivityType::Death);
+
             $user->activeWork()->delete();
 
             $itemsLost = $this->losePartOfPack($user);
