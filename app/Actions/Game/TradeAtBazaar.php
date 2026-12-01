@@ -142,6 +142,7 @@ class TradeAtBazaar
             $user->increment('scrip', $scrip);
 
             ActivityEvent::record($user, ActivityType::BazaarSale, quantity: $quantity);
+            app(GuideFirstDay::class)->record($user, 'bazaar_sell');
             app(TrackDailyContracts::class)->recordBazaarSale($user, $scrip);
 
             return ['scrip' => $scrip, 'barter_xp' => $this->trainBarter($user, $scrip)];

@@ -85,6 +85,7 @@ class BuildCityMenuData
             'active_work' => $activeWork === null ? null : $this->activeWorkData($user, $activeWork),
             'last_work_report' => $user->last_work_report,
             'death_report' => $user->death_report,
+            'first_day' => app(GuideFirstDay::class)->currentStep($user),
             'trouble' => $this->troubleDataFor($user),
             'recovery' => $this->recoveryFor($user),
             'actions' => $cityActions->map(function (CityAction $action) use ($user, $cityActionRestriction, $enemiesBySkill, $rewardItemNames): array {

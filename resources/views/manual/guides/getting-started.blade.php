@@ -37,6 +37,8 @@
         }"
         class="space-y-14"
     >
+        <x-manual.callout title="The First Day guide">New survivors are walked through their first day by a field radio on the city menu: start a work loop, collect a finished cycle, eat, equip an item, travel to a neighbouring city and sell at a bazaar. Each step completes when you do it for real, pays a small reward, and lights up the PDA tab you need. Your first cycle is quick and always pays out a starter meal and a level. Nothing is locked while the guide runs, and you can skip it at any time.</x-manual.callout>
+
         {{-- Progress --}}
         <div class="ez-panel flex flex-wrap items-center gap-4 p-4" aria-live="polite">
             <p class="ez-label">First-day checklist</p>
