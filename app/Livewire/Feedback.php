@@ -116,7 +116,7 @@ class Feedback extends Component
     public function submitReport(): void
     {
         $validated = $this->validate([
-            'reportType' => ['required', Rule::enum(FeedbackType::class)],
+            'reportType' => ['required', Rule::enum(FeedbackType::class)->only(FeedbackType::submittable())],
             'reportTitle' => ['required', 'string', 'max:'.FeedbackReport::TITLE_MAX_LENGTH],
             'reportDetails' => ['required', 'string', 'max:'.FeedbackReport::DETAILS_MAX_LENGTH],
         ]);
