@@ -24,7 +24,7 @@
             @endphp
 
             <div class="flex items-center gap-2">
-                <flux:avatar :name="$partner->name" color="auto" size="xs" circle class="shrink-0" />
+                <a href="{{ route('survivors.show', $partner) }}" class="shrink-0" aria-label="{{ $partner->name }}'s profile" wire:navigate><flux:avatar :name="$partner->name" color="auto" size="xs" circle /></a>
                 <div class="min-w-0">
                     <p class="truncate text-sm font-medium text-zinc-200">Trading with {{ $partner->name }}</p>
                     <p class="font-mono text-[10px] uppercase tracking-wide text-zinc-600">{{ $trade->city?->city }} trade post</p>
@@ -162,7 +162,7 @@
                     @forelse ($this->playersHere as $trader)
                         <div wire:key="trader-{{ $trader->id }}" class="flex items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2">
                             <div class="flex min-w-0 items-center gap-2">
-                                <flux:avatar :name="$trader->name" color="auto" size="xs" circle class="shrink-0" />
+                                <a href="{{ route('survivors.show', $trader) }}" class="shrink-0" aria-label="{{ $trader->name }}'s profile" wire:navigate><flux:avatar :name="$trader->name" color="auto" size="xs" circle /></a>
                                 <p class="truncate text-sm text-zinc-200">{{ $trader->name }}</p>
                             </div>
                             <flux:button
