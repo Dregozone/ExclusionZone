@@ -58,6 +58,8 @@ class User extends Authenticatable
             'rested_at' => 'datetime',
             'recovering_until' => 'datetime',
             'scrip' => 'integer',
+            'first_cycle_boost_pending' => 'boolean',
+            'first_win_pending' => 'boolean',
             'show_city_on_profile' => 'boolean',
             'contract_streak' => 'integer',
             'contract_streak_date' => 'date',
