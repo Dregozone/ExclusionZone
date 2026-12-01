@@ -15,6 +15,7 @@ use App\Models\Skill;
 use App\Models\User;
 use App\Models\UserEquipment;
 use App\Models\UserQuest;
+use App\Models\UserSkill;
 use App\Models\UserWork;
 use App\Weather;
 use Illuminate\Support\Collection;
@@ -129,6 +130,8 @@ class BuildCityMenuData
             'library' => $this->libraryDataFor($user, $city, $canPerformCityActions),
             'quest_step_actions' => $this->questStepActionsFor($user, $city),
             'jobs' => $this->jobsDataFor($user),
+            'daily_contracts' => app(TrackDailyContracts::class)->forToday($user),
+            'contract_streak' => app(TrackDailyContracts::class)->streakFor($user),
             'cosmetics' => PremiumCosmetic::query()
                 ->orderBy('cosmetic_type')
                 ->orderBy('name')
@@ -140,7 +143,6 @@ class BuildCityMenuData
             'hooks' => collect([
                 ['key' => 'chat_send', 'route' => 'chat', 'label' => 'Open radio chat', 'description' => 'Check survivor chatter and faction rumors.'],
                 ['key' => 'trade_create', 'route' => 'trade', 'label' => 'Review trade board', 'description' => 'Price out scavenged loot and swap supplies.'],
-                ['key' => 'combat_initiate', 'route' => 'combat', 'label' => 'Scout combat contracts', 'description' => 'Preview PvE and PvP danger hooks for the next pass.'],
             ])->map(fn (array $hook): array => [
                 ...$hook,
                 'available' => $user->canPerformTask($hook['key']),
@@ -418,7 +420,7 @@ class BuildCityMenuData
     {
         $skillProgress = $activeWork->skill_key === null ? null : $user->skillFor($activeWork->skill_key);
         $currentLevel = $skillProgress?->level ?? 1;
-        $nextLevelXp = $currentLevel * 100;
+        $nextLevelXp = UserSkill::experienceForLevel($currentLevel);
         $currentXp = $skillProgress?->xp ?? 0;
         $title = match (true) {
             $activeWork->isCityAction() => 'Working on '.($activeWork->cityAction?->label ?? 'city action'),

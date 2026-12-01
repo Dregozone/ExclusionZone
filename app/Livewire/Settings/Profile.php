@@ -6,6 +6,7 @@ use App\Concerns\ProfileValidationRules;
 use Flux\Flux;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -19,6 +20,8 @@ class Profile extends Component
 
     public string $email = '';
 
+    public string $displayTitle = '';
+
     /**
      * Mount the component.
      */
@@ -26,6 +29,32 @@ class Profile extends Component
     {
         $this->name = Auth::user()->name;
         $this->email = Auth::user()->email;
+        $this->displayTitle = Auth::user()->display_title ?? '';
+    }
+
+    /**
+     * Titles the survivor has earned from skill tier milestones.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function earnedTitles(): array
+    {
+        return Auth::user()->earnedTitles();
+    }
+
+    /**
+     * Show one earned title beside the survivor's name, or none.
+     */
+    public function updateDisplayTitle(): void
+    {
+        $this->validate([
+            'displayTitle' => ['nullable', 'string', Rule::in($this->earnedTitles)],
+        ]);
+
+        Auth::user()->forceFill(['display_title' => $this->displayTitle === '' ? null : $this->displayTitle])->save();
+
+        Flux::toast(variant: 'success', text: __('Title updated.'));
     }
 
     /**

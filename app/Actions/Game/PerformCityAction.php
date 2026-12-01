@@ -247,7 +247,7 @@ class PerformCityAction
         return Lottery::odds($weather->itemLossChancePercent(), 100)->choose();
     }
 
-    private function createSkillProgress(User $user, string $skillKey): UserSkill
+    public function createSkillProgress(User $user, string $skillKey): UserSkill
     {
         $skill = Skill::query()->where('key', $skillKey)->firstOrFail();
 
@@ -263,17 +263,6 @@ class PerformCityAction
      */
     public function applyExperience(UserSkill $skillProgress, int $xp): int
     {
-        $levelsGained = 0;
-        $skillProgress->xp += $xp;
-
-        while ($skillProgress->xp >= ($skillProgress->level * 100)) {
-            $skillProgress->xp -= $skillProgress->level * 100;
-            $skillProgress->level++;
-            $levelsGained++;
-        }
-
-        $skillProgress->save();
-
-        return $levelsGained;
+        return $skillProgress->gainExperience($xp);
     }
 }

@@ -58,6 +58,8 @@ class User extends Authenticatable
             'rested_at' => 'datetime',
             'recovering_until' => 'datetime',
             'scrip' => 'integer',
+            'contract_streak' => 'integer',
+            'contract_streak_date' => 'date',
             'radio_seen_message_id' => 'integer',
             'trades_seen_at' => 'datetime',
             'contracts_seen_keys' => 'array',
@@ -150,6 +152,31 @@ class User extends Authenticatable
         return $this->isAdmin() || $this->role_key === 'moderator';
     }
 
+    /**
+     * Titles earned from skill tier milestones, such as "Veteran Fishing", highest tier first.
+     *
+     * @return list<string>
+     */
+    public function earnedTitles(): array
+    {
+        $tiers = config('progression.tiers');
+
+        return $this->skills()
+            ->with('skill:id,display_name')
+            ->where('level', '>=', min(array_keys($tiers)))
+            ->orderByDesc('level')
+            ->get()
+            ->flatMap(fn (UserSkill $userSkill): array => collect($tiers)
+                ->filter(fn (string $tierName, int $tierLevel): bool => $userSkill->level >= $tierLevel)
+                ->reverse()
+                ->map(fn (string $tierName): string => "{$tierName} {$userSkill->skill?->display_name}")
+                ->values()
+                ->all())
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     public function hasPremiumEntitlement(): bool
     {
         return $this->premium_active || $this->role_key === 'premium';
@@ -213,7 +240,7 @@ class User extends Authenticatable
             'city_action_perform' => 'Your current role cannot travel or perform city actions.',
             'chat_send' => 'Your current role cannot access radio chat.',
             'trade_create' => 'Your current role cannot access the trade board.',
-            'combat_initiate' => 'Your current role cannot scout combat contracts.',
+            'combat_initiate' => 'Your current role cannot start fights.',
             'equip_cosmetic' => 'You need premium access to equip cosmetics.',
             default => 'You cannot perform that action right now.',
         };

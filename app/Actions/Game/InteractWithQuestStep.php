@@ -169,14 +169,7 @@ class InteractWithQuestStep
             $userSkill = $user->skills()->where('skill_id', $quest->reward_skill_id)->first();
 
             if ($userSkill !== null) {
-                $userSkill->xp += $quest->reward_xp_amount;
-
-                while ($userSkill->xp >= ($userSkill->level * 100)) {
-                    $userSkill->xp -= $userSkill->level * 100;
-                    $userSkill->level++;
-                }
-
-                $userSkill->save();
+                $userSkill->gainExperience($quest->reward_xp_amount);
 
                 $skillName = $quest->rewardSkill?->display_name ?? 'Unknown';
                 $summary .= ' +'.$quest->reward_xp_amount.' '.$skillName.' XP';
