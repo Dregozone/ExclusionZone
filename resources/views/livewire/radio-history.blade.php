@@ -42,6 +42,8 @@
                 <x-radio-message
                     :message="$radioMessage"
                     :is-own="$radioMessage->user_id === auth()->id()"
+                    :can-hide="$this->canHideMessages"
+                    :can-mute="$this->canMuteSenders"
                     compact
                 />
             </div>

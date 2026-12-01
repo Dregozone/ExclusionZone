@@ -4,8 +4,10 @@ namespace App\Livewire;
 
 use App\Actions\Game\SendRadioMessage;
 use App\Actions\Game\TrackPdaAlerts;
+use App\Livewire\Concerns\ModeratesRadioMessages;
 use App\Models\RadioMessage;
 use App\Models\User;
+use App\Models\UserMute;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
@@ -14,6 +16,8 @@ use Livewire\Component;
 
 class RadioChat extends Component
 {
+    use ModeratesRadioMessages;
+
     public const RECENT_MESSAGE_LIMIT = 20;
 
     public string $message = '';
@@ -26,7 +30,10 @@ class RadioChat extends Component
     public function getListeners(): array
     {
         return $this->canUseRadio
-            ? ['echo-private:radio,RadioMessageSent' => 'refreshMessages']
+            ? [
+                'echo-private:radio,RadioMessageSent' => 'refreshMessages',
+                'echo-private:radio,RadioMessageHidden' => 'refreshMessages',
+            ]
             : [];
     }
 
@@ -34,6 +41,15 @@ class RadioChat extends Component
     public function canUseRadio(): bool
     {
         return $this->player()->canPerformTask('chat_send');
+    }
+
+    /**
+     * The mute keeping the survivor off the air right now, if any: the radio shows it instead of the send box.
+     */
+    #[Computed]
+    public function activeMute(): ?UserMute
+    {
+        return $this->player()->activeMutes()->latest('ends_at')->first();
     }
 
     /**
@@ -49,6 +65,7 @@ class RadioChat extends Component
         }
 
         return RadioMessage::query()
+            ->visible()
             ->with('user:id,name,display_title')
             ->latest('id')
             ->limit(self::RECENT_MESSAGE_LIMIT)
@@ -67,6 +84,7 @@ class RadioChat extends Component
             $sendRadioMessage($this->player(), $this->message);
         } catch (AuthorizationException $exception) {
             $this->addError('message', $exception->getMessage());
+            unset($this->activeMute);
 
             return;
         }
