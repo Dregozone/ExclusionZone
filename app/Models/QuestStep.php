@@ -13,6 +13,7 @@ class QuestStep extends Model
     protected $fillable = [
         'quest_id',
         'step_order',
+        'objective_key',
         'city_id',
         'person_of_interest',
         'action_label',

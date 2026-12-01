@@ -28,7 +28,10 @@ class EatFood
 
         $this->trackSurvivalNeeds->rest($user);
 
-        if ($user->hunger <= 0 && $user->fatigue <= 0 && $user->health >= (int) config('survival.maximum')) {
+        // The First Day guide asks for a meal, so it's allowed even before the survivor is hungry.
+        $guideAsksForMeal = app(GuideFirstDay::class)->isOnStep($user, 'eat');
+
+        if (! $guideAsksForMeal && $user->hunger <= 0 && $user->fatigue <= 0 && $user->health >= (int) config('survival.maximum')) {
             throw new AuthorizationException('You are not hungry, tired or hurt. Save it for later.');
         }
 
@@ -53,6 +56,8 @@ class EatFood
             $healthBefore = $user->health;
 
             $this->trackSurvivalNeeds->relieve($user, $item->hunger_restored, $item->fatigue_restored, $item->health_restored);
+
+            app(GuideFirstDay::class)->record($user, 'eat');
 
             return [
                 'hunger_relieved' => round($hungerBefore - $user->hunger, 1),

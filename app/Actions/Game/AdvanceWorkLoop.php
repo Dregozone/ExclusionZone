@@ -97,6 +97,13 @@ class AdvanceWorkLoop
 
         $cycle['status'] = trim("{$cycle['status']} {$hazards['injuries']}");
 
+        $guideFirstDay = app(GuideFirstDay::class);
+        $firstDayNotes = array_filter([$guideFirstDay->grantFirstWin($user, $work), $guideFirstDay->record($user, 'finish_cycle')]);
+
+        if ($firstDayNotes !== []) {
+            $cycle['status'] .= ' '.implode(' ', $firstDayNotes);
+        }
+
         // A fight round that didn't end the fight pays nothing, so it isn't a finished cycle for contracts.
         if ($cycle['xp'] > 0 || $work->enemy_id === null) {
             $contractLines = app(TrackDailyContracts::class)->recordCycle($user, $work->cityAction);

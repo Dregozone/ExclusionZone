@@ -51,13 +51,14 @@ class StartUserWork
             'origin_city_id' => $action->city_id,
             'destination_city_id' => null,
             'skill_key' => $action->skill_key,
-            'duration_seconds' => $this->calculateWorkDuration->forCityAction($user, $action, $skillProgress),
+            'duration_seconds' => app(GuideFirstDay::class)->boostFirstCycle($user, $this->calculateWorkDuration->forCityAction($user, $action, $skillProgress)),
             'weather' => $this->calculateWorkDuration->currentWeather($user),
             'enemy_id' => $enemy?->id,
             'enemy_health' => $enemy?->health,
         ]);
 
         ActivityEvent::record($user, ActivityType::LoopStarted, $action->id);
+        app(GuideFirstDay::class)->record($user, 'start_loop');
 
         return $work;
     }
