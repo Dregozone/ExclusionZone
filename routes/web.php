@@ -68,6 +68,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('dashboard/work/cancel', [GameActionController::class, 'cancelWork'])->name('work.cancel');
     Route::post('dashboard/work/queue', [GameActionController::class, 'queueNextAction'])->name('work.queue');
     Route::post('dashboard/work/queue/clear', [GameActionController::class, 'clearQueuedAction'])->name('work.queue.clear');
+    Route::post('dashboard/first-day/skip', [GameActionController::class, 'skipFirstDay'])->name('first-day.skip');
     Route::post('dashboard/hooks/{feature}', [GameActionController::class, 'visitHook'])->name('feature-hook.store');
     Route::post('dashboard/cosmetics', [GameActionController::class, 'equipCosmetic'])->name('cosmetics.store');
     Route::post('dashboard/moderation/mutes', [ModerationController::class, 'store'])->name('moderation.mutes.store');
