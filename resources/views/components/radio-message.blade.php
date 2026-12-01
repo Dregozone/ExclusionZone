@@ -39,7 +39,7 @@
         ])>
             <span class="truncate">
                 @if ($message->user)
-                    <a href="{{ route('survivors.show', $message->user) }}" class="hover:underline" wire:navigate>{{ $message->user->name }}</a>
+                    <a href="{{ route('survivors.show', $message->user) }}" class="hover:underline" wire:navigate><x-survivor-name :user="$message->user" /></a>
                 @else
                     Unknown
                 @endif

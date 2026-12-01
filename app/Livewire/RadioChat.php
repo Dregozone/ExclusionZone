@@ -66,7 +66,7 @@ class RadioChat extends Component
 
         return RadioMessage::query()
             ->visible()
-            ->with('user:id,name,display_title')
+            ->with(['user:id,name,role_id,premium_active,display_title', ...array_map(fn (string $relation): string => "user.{$relation}", User::NAMEPLATE_RELATIONS)])
             ->latest('id')
             ->limit(self::RECENT_MESSAGE_LIMIT)
             ->get()

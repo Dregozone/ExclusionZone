@@ -48,10 +48,16 @@
                         <span class="relative size-2.5 rounded-full bg-current"></span>
                     </span>
                     <p class="truncate text-sm">
-                        <span class="font-medium text-ez-ink">{{ $player->name }}</span>
+                        <span class="font-medium text-ez-ink"><x-survivor-name :user="$player" /></span>
                         <span class="text-ez-muted">in</span>
                         <span class="ez-display text-lg text-ez-ink">{{ $city?->city }}</span>
                     </p>
+                    @if ($outfit = $player->equippedCosmetic('outfitSkin'))
+                        <span class="ez-outfit ez-outfit-{{ $outfit->styleKey() }} inline-flex shrink-0 items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider" data-test="outfit-badge" title="Outfit: {{ $outfit->name }}">
+                            <flux:icon.sparkles variant="micro" />
+                            {{ $outfit->name }}
+                        </span>
+                    @endif
                 </div>
 
                 <div class="grid basis-full grid-cols-3 gap-2 sm:basis-auto sm:flex-1 sm:gap-4 sm:min-w-[22rem]">

@@ -26,7 +26,7 @@
             <div class="flex items-center gap-2">
                 <a href="{{ route('survivors.show', $partner) }}" class="shrink-0" aria-label="{{ $partner->name }}'s profile" wire:navigate><flux:avatar :name="$partner->name" color="auto" size="xs" circle /></a>
                 <div class="min-w-0">
-                    <p class="truncate text-sm font-medium text-zinc-200">Trading with {{ $partner->name }}</p>
+                    <p class="truncate text-sm font-medium text-zinc-200">Trading with <x-survivor-name :user="$partner" /></p>
                     <p class="font-mono text-[10px] uppercase tracking-wide text-zinc-600">{{ $trade->city?->city }} trade post</p>
                 </div>
             </div>
@@ -139,7 +139,7 @@
 
                     @foreach ($this->incomingRequests as $request)
                         <div wire:key="trade-request-{{ $request->id }}" class="flex items-center justify-between gap-2 rounded-lg border border-emerald-900/60 bg-emerald-950/20 px-3 py-2">
-                            <p class="min-w-0 truncate text-sm text-zinc-200">{{ $request->initiator->name }} wants to trade</p>
+                            <p class="min-w-0 truncate text-sm text-zinc-200"><x-survivor-name :user="$request->initiator" /> wants to trade</p>
                             <div class="flex shrink-0 gap-1">
                                 <flux:button wire:click="accept({{ $request->id }})" size="xs" variant="primary" :disabled="! $this->isAtTradePost" data-test="trade-accept-{{ $request->id }}">Accept</flux:button>
                                 <flux:button wire:click="cancel({{ $request->id }})" size="xs" variant="ghost" data-test="trade-decline-{{ $request->id }}">Reject</flux:button>
@@ -149,7 +149,7 @@
 
                     @if ($this->outgoingRequest)
                         <div class="flex items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2">
-                            <p class="min-w-0 truncate text-sm text-zinc-400">Waiting for {{ $this->outgoingRequest->recipient->name }}…</p>
+                            <p class="min-w-0 truncate text-sm text-zinc-400">Waiting for <x-survivor-name :user="$this->outgoingRequest->recipient" />…</p>
                             <flux:button wire:click="cancel({{ $this->outgoingRequest->id }})" size="xs" variant="ghost">Withdraw</flux:button>
                         </div>
                     @endif
@@ -163,7 +163,7 @@
                         <div wire:key="trader-{{ $trader->id }}" class="flex items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2">
                             <div class="flex min-w-0 items-center gap-2">
                                 <a href="{{ route('survivors.show', $trader) }}" class="shrink-0" aria-label="{{ $trader->name }}'s profile" wire:navigate><flux:avatar :name="$trader->name" color="auto" size="xs" circle /></a>
-                                <p class="truncate text-sm text-zinc-200">{{ $trader->name }}</p>
+                                <p class="truncate text-sm text-zinc-200"><x-survivor-name :user="$trader" /></p>
                             </div>
                             <flux:button
                                 wire:click="requestTrade({{ $trader->id }})"
