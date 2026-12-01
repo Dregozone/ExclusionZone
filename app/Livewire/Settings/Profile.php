@@ -20,6 +20,8 @@ class Profile extends Component
 
     public string $email = '';
 
+    public bool $showCityOnProfile = false;
+
     public string $displayTitle = '';
 
     /**
@@ -30,6 +32,7 @@ class Profile extends Component
         $this->name = Auth::user()->name;
         $this->email = Auth::user()->email;
         $this->displayTitle = Auth::user()->display_title ?? '';
+        $this->showCityOnProfile = (bool) Auth::user()->show_city_on_profile;
     }
 
     /**
@@ -55,6 +58,16 @@ class Profile extends Component
         Auth::user()->forceFill(['display_title' => $this->displayTitle === '' ? null : $this->displayTitle])->save();
 
         Flux::toast(variant: 'success', text: __('Title updated.'));
+    }
+
+    /**
+     * Whether other survivors can see which city this survivor is in, on their profile. Off by default.
+     */
+    public function updatedShowCityOnProfile(bool $value): void
+    {
+        Auth::user()->forceFill(['show_city_on_profile' => $value])->save();
+
+        Flux::toast(variant: 'success', text: $value ? __('Your city now shows on your profile.') : __('Your city is hidden from your profile.'));
     }
 
     /**

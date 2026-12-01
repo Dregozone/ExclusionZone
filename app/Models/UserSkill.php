@@ -36,6 +36,10 @@ class UserSkill extends Model
         $levelsGained = 0;
         $this->xp += $xp;
 
+        if ($xp > 0) {
+            SkillXpGain::query()->create(['user_id' => $this->user_id, 'skill_id' => $this->skill_id, 'xp' => $xp]);
+        }
+
         while ($this->xp >= $this->xpForNextLevel()) {
             $this->xp -= $this->xpForNextLevel();
             $this->level++;

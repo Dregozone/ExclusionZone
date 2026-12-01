@@ -60,6 +60,7 @@ class User extends Authenticatable
             'scrip' => 'integer',
             'first_cycle_boost_pending' => 'boolean',
             'first_win_pending' => 'boolean',
+            'show_city_on_profile' => 'boolean',
             'contract_streak' => 'integer',
             'contract_streak_date' => 'date',
             'radio_seen_message_id' => 'integer',

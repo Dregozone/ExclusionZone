@@ -31,7 +31,7 @@
                     <flux:field>
                         <flux:label>{{ __('Type') }}</flux:label>
                         <flux:select wire:model.live="reportType">
-                            @foreach (\App\FeedbackType::cases() as $feedbackType)
+                            @foreach (\App\FeedbackType::submittable() as $feedbackType)
                                 <flux:select.option value="{{ $feedbackType->value }}">{{ $feedbackType->label() }}</flux:select.option>
                             @endforeach
                         </flux:select>

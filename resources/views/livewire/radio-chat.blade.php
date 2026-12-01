@@ -28,6 +28,8 @@
                     wire:key="radio-message-{{ $radioMessage->id }}"
                     :message="$radioMessage"
                     :is-own="$radioMessage->user_id === auth()->id()"
+                    :can-hide="$this->canHideMessages"
+                    :can-mute="$this->canMuteSenders"
                 />
             @empty
                 <div class="flex h-full flex-col items-center justify-center py-10 text-center">
@@ -37,6 +39,14 @@
             @endforelse
         </div>
 
+        @if ($mute = $this->activeMute)
+            <div class="shrink-0 border-t border-red-900/60 bg-red-950/30 p-3 text-center font-mono text-xs text-red-300" data-test="radio-muted">
+                <p>You are muted on the radio until {{ $mute->endsAtLabel() }}.</p>
+                @if ($mute->reason)
+                    <p class="mt-1 text-red-200/80">Reason: {{ $mute->reason }}</p>
+                @endif
+            </div>
+        @else
         <form wire:submit="send" class="shrink-0 border-t border-zinc-800/80 bg-zinc-900/50 p-2">
             <div class="flex items-center gap-2">
                 <label for="radio-message" class="sr-only">Message</label>
@@ -62,6 +72,7 @@
                 <p class="mt-1.5 px-2 font-mono text-[10px] text-red-400">{{ $message }}</p>
             @enderror
         </form>
+        @endif
     @else
         <div class="flex flex-1 flex-col items-center justify-center p-6 text-center">
             <p class="font-mono text-xs text-zinc-500">{{ auth()->user()->denialReasonForTask('chat_send') }}</p>
