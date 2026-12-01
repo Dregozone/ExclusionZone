@@ -32,4 +32,12 @@ class UserMute extends Model
     {
         return $this->belongsTo(User::class, 'target_user_id');
     }
+
+    /**
+     * When the mute ends, as the survivor reads it: just the time today, or the date and time later on.
+     */
+    public function endsAtLabel(): string
+    {
+        return $this->ends_at->format($this->ends_at->isToday() ? 'H:i' : 'd M, H:i');
+    }
 }

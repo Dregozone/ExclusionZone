@@ -58,6 +58,7 @@ class User extends Authenticatable
             'rested_at' => 'datetime',
             'recovering_until' => 'datetime',
             'scrip' => 'integer',
+            'show_city_on_profile' => 'boolean',
             'contract_streak' => 'integer',
             'contract_streak_date' => 'date',
             'radio_seen_message_id' => 'integer',
