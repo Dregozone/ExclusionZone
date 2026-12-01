@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\ModeratesRadioMessages;
 use App\Models\RadioMessage;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -13,6 +14,8 @@ use Livewire\Component;
 #[Title('Radio Log')]
 class RadioHistory extends Component
 {
+    use ModeratesRadioMessages;
+
     public function boot(): void
     {
         /** @var User|null $user */
@@ -30,6 +33,7 @@ class RadioHistory extends Component
     public function messages(): Collection
     {
         return RadioMessage::query()
+            ->visible()
             ->with(['user:id,name,role_id,premium_active,display_title', ...array_map(fn (string $relation): string => "user.{$relation}", User::NAMEPLATE_RELATIONS)])
             ->where('created_at', '>=', today())
             ->oldest('id')
@@ -37,6 +41,7 @@ class RadioHistory extends Component
     }
 
     #[On('echo-private:radio,RadioMessageSent')]
+    #[On('echo-private:radio,RadioMessageHidden')]
     public function refreshMessages(): void
     {
         unset($this->messages);

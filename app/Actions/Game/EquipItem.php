@@ -62,6 +62,8 @@ class EquipItem
 
             $user->equipment()->create(['slot' => $slot, 'item_id' => $item->id]);
 
+            app(GuideFirstDay::class)->record($user, 'equip');
+
             return ['slot' => $slot, 'replaced' => $replaced?->item];
         });
 
