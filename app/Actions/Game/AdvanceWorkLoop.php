@@ -2,7 +2,9 @@
 
 namespace App\Actions\Game;
 
+use App\ActivityType;
 use App\FightOutcome;
+use App\Models\ActivityEvent;
 use App\Models\User;
 use App\Models\UserWork;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -85,6 +87,8 @@ class AdvanceWorkLoop
         if (! $cycle['rewarded']) {
             return $this->endLoop($user, $work, $cycle['status'], $cycle['status'], false, startQueuedAction: ! ($cycle['fled'] ?? false));
         }
+
+        ActivityEvent::record($user, ActivityType::CyclePaid, $work->city_action_id);
 
         $hazards = app(ExposeToHazards::class)->afterWorkCycle($user, $work);
 
