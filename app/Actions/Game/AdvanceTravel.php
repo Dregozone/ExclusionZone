@@ -78,7 +78,7 @@ class AdvanceTravel
             return $this->endRoute($user, $work, $exception->getMessage().' You stayed in '.($user->location?->city?->city ?? 'your current city').'.');
         }
 
-        ActivityEvent::record($user, ActivityType::TravelLeg);
+        ActivityEvent::record($user, ActivityType::TravelLeg, details: ['origin_city_id' => $work->origin_city_id, 'destination_city_id' => $arrival->id]);
         app(GuideFirstDay::class)->record($user, 'travel');
         app(TrackDailyContracts::class)->recordTravelLeg($user);
 

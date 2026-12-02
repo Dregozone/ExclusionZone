@@ -26,7 +26,7 @@ class RescueFallenSurvivor
         $fellIn = $user->location?->city;
 
         DB::transaction(function () use ($user, $fellIn, $event): void {
-            ActivityEvent::record($user, ActivityType::Death);
+            ActivityEvent::record($user, ActivityType::Death, details: ['detail' => $event->cause->value]);
 
             $user->activeWork()->delete();
 

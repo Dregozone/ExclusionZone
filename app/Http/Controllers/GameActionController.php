@@ -9,6 +9,7 @@ use App\Actions\Game\EatFood;
 use App\Actions\Game\EquipItem;
 use App\Actions\Game\EquipPremiumCosmetic;
 use App\Actions\Game\GuideFirstDay;
+use App\Actions\Game\MaintainGear;
 use App\Actions\Game\StartUserWork;
 use App\Actions\Game\TradeAtBazaar;
 use App\Actions\Game\UseMedicalItem;
@@ -20,6 +21,7 @@ use App\Http\Requests\EquipCosmeticRequest;
 use App\Http\Requests\EquipItemRequest;
 use App\Http\Requests\FeedBrainScorcherRequest;
 use App\Http\Requests\PerformCityActionRequest;
+use App\Http\Requests\RepairGearRequest;
 use App\Http\Requests\StudyAtLibraryRequest;
 use App\Http\Requests\TravelRequest;
 use App\Http\Requests\UnequipItemRequest;
@@ -159,6 +161,19 @@ class GameActionController extends Controller
         }
 
         return $this->respond($request, "You took off the {$item->name} and packed it away.");
+    }
+
+    public function repairGear(RepairGearRequest $request, MaintainGear $maintainGear): RedirectResponse|JsonResponse
+    {
+        $item = Item::query()->findOrFail($request->integer('item_id'));
+
+        try {
+            $cost = $maintainGear->repair($request->user(), $item);
+        } catch (AuthorizationException $exception) {
+            return $this->refuse($request, $exception->getMessage());
+        }
+
+        return $this->respond($request, "Your {$item->name} is as good as new ({$cost} scrip).");
     }
 
     public function sellToBazaar(BazaarTradeRequest $request, TradeAtBazaar $tradeAtBazaar): RedirectResponse|JsonResponse
