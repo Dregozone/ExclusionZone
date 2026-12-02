@@ -537,6 +537,31 @@
                     <span class="ez-label shrink-0 pt-0.5 !text-ez-phosphor">Intercept</span>
                     <p class="ez-phosphor text-sm"><span class="font-semibold">Scout report:</span> {{ $local_event }}</p>
                 </div>
+
+                {{-- Who's here: survivors in this city active in the last few minutes --}}
+                <div class="ez-panel px-4 py-3" data-test="whos-here">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <p class="ez-label">Who's here</p>
+                        <p class="font-mono text-[10px] text-zinc-500">Active in the last {{ config('radio.whos_here_minutes') }} min</p>
+                    </div>
+                    @if ($survivors_here->isEmpty())
+                        <p class="mt-2 text-xs text-ez-muted" data-test="whos-here-empty">No other survivors around right now. Try the local channel on your PDA radio.</p>
+                    @else
+                        <ul class="mt-2 flex flex-wrap gap-2" role="list">
+                            @foreach ($survivors_here as $survivor)
+                                <li class="flex items-center gap-1.5 rounded-sm border border-zinc-700 bg-zinc-950/60 py-1 pr-1 pl-2 text-xs" data-test="whos-here-{{ $survivor->id }}">
+                                    <a href="{{ route('survivors.show', $survivor) }}" class="font-medium text-ez-ink hover:underline" wire:navigate><x-survivor-name :user="$survivor" /></a>
+                                    @if ($survivor->display_title)
+                                        <span class="text-[10px] text-amber-300/90">{{ $survivor->display_title }}</span>
+                                    @endif
+                                    @if ($city?->has_trade_post && $player->canPerformTask('trade_create'))
+                                        <button type="button" x-data @click="$dispatch('ez-open-pda', { tab: 'trade' })" class="rounded-sm border border-emerald-400/40 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-emerald-300 hover:border-emerald-400" data-test="whos-here-trade-{{ $survivor->id }}">Trade</button>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
             </section>
 
             {{-- Supplies: eat and patch up without leaving your place on the page --}}

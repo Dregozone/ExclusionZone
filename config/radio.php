@@ -18,6 +18,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Who's here
+    |--------------------------------------------------------------------------
+    |
+    | The city menu lists survivors in the same city who were active in the last this-many minutes,
+    | up to the limit, so survivors notice each other and can trade face to face.
+    |
+    */
+
+    'whos_here_minutes' => 15,
+
+    'whos_here_limit' => 12,
+
+    /*
+    |--------------------------------------------------------------------------
     | Mute lengths
     |--------------------------------------------------------------------------
     |

@@ -12,11 +12,11 @@ use Throwable;
 class SendRadioMessage
 {
     /**
-     * Post a message to the global radio channel and push it to everyone listening.
+     * Post a message to channel 7, or with $local to the city the survivor stands in, and push it to everyone listening.
      *
      * @throws AuthorizationException
      */
-    public function __invoke(User $user, string $body): RadioMessage
+    public function __invoke(User $user, string $body, bool $local = false): RadioMessage
     {
         $denialReason = $user->denialReasonForTask('chat_send');
 
@@ -30,10 +30,21 @@ class SendRadioMessage
             throw new AuthorizationException('You are muted on the radio until '.$mute->endsAtLabel().($mute->reason ? ": {$mute->reason}" : '.'));
         }
 
+        $cityId = null;
+
+        if ($local) {
+            $cityId = $user->location()->value('city_id');
+            $cityId = $cityId === null ? null : (int) $cityId;
+
+            if ($cityId === null) {
+                throw new AuthorizationException('You are not in a city, so there is no local channel to transmit on.');
+            }
+        }
+
         $body = trim($body);
         $this->ensureNotFlooding($user, $body);
 
-        $radioMessage = $user->radioMessages()->create(['body' => $body]);
+        $radioMessage = $user->radioMessages()->create(['body' => $body, 'city_id' => $cityId]);
 
         RateLimiter::hit(self::rateLimitKey($user), 60);
 
