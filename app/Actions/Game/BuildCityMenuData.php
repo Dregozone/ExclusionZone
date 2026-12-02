@@ -172,17 +172,32 @@ class BuildCityMenuData
     /**
      * What the survivor wears in each slot, the wearable gear in their pack, and what it all adds up to.
      *
-     * @return array{slots: list<array{slot: EquipSlot, item: ?Item}>, wearables: list<array{item: Item, owned: int, slots: list<EquipSlot>}>, effects: list<string>}
+     * @return array{slots: list<array{slot: EquipSlot, item: ?Item, durability: ?int}>, repairs: list<array{item: Item, durability: int, cost: int}>, repair_restriction: ?string, wearables: list<array{item: Item, owned: int, slots: list<EquipSlot>}>, effects: list<string>}
      */
     private function gearFor(User $user): array
     {
         $worn = $user->equipment->keyBy(fn (UserEquipment $equipment): string => $equipment->slot->value);
 
+        $maintainGear = app(MaintainGear::class);
+        $repairRestriction = app(TradeAtBazaar::class)->restriction($user);
+
         return [
             'slots' => array_map(fn (EquipSlot $slot): array => [
                 'slot' => $slot,
                 'item' => $worn->get($slot->value)?->item,
+                'durability' => ($item = $worn->get($slot->value)?->item) === null ? null : $user->durabilityOf($item),
             ], EquipSlot::cases()),
+            'repairs' => $user->gearConditions()->with('item')->where('durability', '<', 100)->get()
+                ->filter(fn ($condition): bool => $condition->item !== null)
+                ->map(fn ($condition): array => [
+                    'item' => $condition->item,
+                    'durability' => $condition->durability,
+                    'cost' => $maintainGear->repairCost($user, $condition->item),
+                ])
+                ->sortBy('durability')
+                ->values()
+                ->all(),
+            'repair_restriction' => $repairRestriction,
             'wearables' => $user->inventoryItems
                 ->filter(fn (InventoryItem $inventoryItem): bool => $inventoryItem->item?->isWearable() === true && $inventoryItem->quantity > 0)
                 ->sortBy(fn (InventoryItem $inventoryItem): string => $inventoryItem->item->name)

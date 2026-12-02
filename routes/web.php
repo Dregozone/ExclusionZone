@@ -8,6 +8,7 @@ use App\Http\Controllers\ManualController;
 use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\PdaAlertController;
 use App\Http\Controllers\QuestController;
+use App\Livewire\Admin\BalanceDashboard;
 use App\Livewire\Admin\ChangeUserRole;
 use App\Livewire\Admin\GiveItem;
 use App\Livewire\Admin\GiveSkillExperience;
@@ -59,6 +60,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('dashboard/medical', [GameActionController::class, 'useMedicalItem'])->name('medical.use');
     Route::post('dashboard/gear/equip', [GameActionController::class, 'equip'])->name('gear.equip');
     Route::post('dashboard/gear/unequip', [GameActionController::class, 'unequip'])->name('gear.unequip');
+    Route::post('dashboard/gear/repair', [GameActionController::class, 'repairGear'])->name('gear.repair');
     Route::post('dashboard/bazaar/sell', [GameActionController::class, 'sellToBazaar'])->name('bazaar.sell');
     Route::post('dashboard/bazaar/buy', [GameActionController::class, 'buyFromBazaar'])->name('bazaar.buy');
     Route::get('dashboard/pda-alerts', [PdaAlertController::class, 'index'])->name('pda-alerts.index');
@@ -91,6 +93,7 @@ Route::middleware(['auth'])->group(function () {
         Route::livewire('admin/travel-routes', ManageTravelRoutes::class)->name('admin.travel-routes');
         Route::livewire('admin/trouble-types', ManageTroubleTypes::class)->name('admin.trouble-types');
         Route::livewire('admin/feedback', ManageFeedback::class)->name('admin.feedback');
+        Route::livewire('admin/balance', BalanceDashboard::class)->name('admin.balance');
         Route::post('dashboard/admin/roles', [AdminRoleController::class, 'update'])->name('admin.roles.update');
     });
 });

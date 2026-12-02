@@ -1,4 +1,4 @@
-<div class="flex h-full min-h-[300px] flex-col">
+<div class="flex h-full min-h-[300px] flex-col" x-data="{ board: 'trade' }">
     <div class="flex shrink-0 items-center gap-2 border-b border-zinc-800/80 px-4 py-2">
         <div @class([
             'h-1.5 w-1.5 rounded-full',
@@ -8,9 +8,21 @@
         <p class="truncate font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-500">
             {{ $this->isAtTradePost ? 'Trade Post · '.$this->city->city : 'Market Offline' }}
         </p>
+        <div class="ml-auto flex shrink-0 gap-1" role="tablist" aria-label="Trade board">
+            <button type="button" role="tab" @click="board = 'trade'" :aria-selected="(board === 'trade').toString()" :class="board === 'trade' ? 'border-emerald-500/50 text-emerald-300' : 'border-zinc-800 text-zinc-500'" class="rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide" data-test="trade-board-tab-trade">Trade</button>
+            <button type="button" role="tab" @click="board = 'market'" :aria-selected="(board === 'market').toString()" :class="board === 'market' ? 'border-emerald-500/50 text-emerald-300' : 'border-zinc-800 text-zinc-500'" class="rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide" data-test="trade-board-tab-market">Market</button>
+        </div>
     </div>
 
-    <div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4" aria-live="polite">
+    <div x-show="board === 'market'" x-cloak class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+        @if ($this->canTrade)
+            <livewire:market-board />
+        @else
+            <p class="py-10 text-center font-mono text-xs text-zinc-500">{{ auth()->user()->denialReasonForTask('trade_create') }}</p>
+        @endif
+    </div>
+
+    <div x-show="board === 'trade'" class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4" aria-live="polite">
         @if (! $this->canTrade)
             <div class="flex flex-col items-center justify-center py-10 text-center">
                 <p class="font-mono text-xs text-zinc-500">{{ auth()->user()->denialReasonForTask('trade_create') }}</p>
