@@ -7,7 +7,12 @@
 ])
 
 {{-- Radio traffic reads like a phosphor terminal log; your own transmissions sit right in signal teal. --}}
-@if ($message->is_announcement)
+@if ($message->is_announcement && $message->user_id === null)
+    {{-- A world event bulletin from the Zone itself, not from a survivor --}}
+    <p {{ $attributes->class(['rounded-sm border border-amber-400/40 bg-amber-950/30 px-3 py-1.5 text-center font-mono text-[11px] text-amber-200']) }} data-test="radio-bulletin">
+        <span class="uppercase tracking-wider text-amber-300">Zone bulletin ·</span> {{ $message->body }}
+    </p>
+@elseif ($message->is_announcement)
     <p {{ $attributes->class(['flex items-center justify-center gap-2 py-1 text-center font-mono text-[11px] uppercase tracking-wider text-amber-300']) }} data-test="radio-announcement">
         <flux:icon.trophy variant="micro" class="shrink-0" />
         <span>{{ $message->user?->name ?? 'A survivor' }} {{ $message->body }}</span>

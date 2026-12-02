@@ -6,7 +6,10 @@ use App\HarmCause;
 use App\Models\City;
 use App\Models\User;
 use App\Models\UserWork;
+use App\Models\WorldEvent;
 use App\Weather;
+use App\WorldEventType;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Lottery;
 
 /**
@@ -28,7 +31,7 @@ class ExposeToHazards
 
         return $this->expose($user, [
             [HarmCause::Accident, (int) $action?->hazard_chance_pct, (int) $action?->hazard_damage],
-            ...$this->stormAndRadiation($user, $work->weather, $action?->city),
+            ...$this->stormAndRadiation($user, $work->weather, $action?->city, $work->available_at),
         ]);
     }
 
@@ -45,7 +48,7 @@ class ExposeToHazards
     /**
      * @return list<array{0: HarmCause, 1: int, 2: int}>
      */
-    private function stormAndRadiation(User $user, ?Weather $weather, ?City $city): array
+    private function stormAndRadiation(User $user, ?Weather $weather, ?City $city, ?CarbonInterface $at = null): array
     {
         return [
             [
@@ -53,16 +56,18 @@ class ExposeToHazards
                 $weather === Weather::Storm ? (int) config('survival.environment.storm_harm_chance_pct') : 0,
                 (int) config('survival.environment.storm_damage'),
             ],
-            [HarmCause::Radiation, 100, $this->radiationDamageFor($user, $city)],
+            [HarmCause::Radiation, 100, $this->radiationDamageFor($user, $city, $at)],
         ];
     }
 
     /**
-     * The city's radiation damage, less what the survivor's gas mask, suit or other worn gear turns aside.
+     * The city's radiation damage, plus any radiation storm over it, less what the survivor's gas mask,
+     * suit or other worn gear turns aside.
      */
-    private function radiationDamageFor(User $user, ?City $city): int
+    private function radiationDamageFor(User $user, ?City $city, ?CarbonInterface $at = null): int
     {
-        $damage = (int) $city?->radiation_damage;
+        $damage = (int) $city?->radiation_damage
+            + WorldEvent::modifierTotal($city?->id, WorldEventType::RadiationStorm, 'radiation_damage_bonus', $at);
 
         return (int) round($damage * (100 - $user->equipmentBonusPercent('radiation_protection')) / 100);
     }
