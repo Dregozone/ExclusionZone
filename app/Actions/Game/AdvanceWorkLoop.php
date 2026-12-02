@@ -183,7 +183,7 @@ class AdvanceWorkLoop
         }
 
         $weather = $work->weather;
-        $reward = ($this->performCityAction)($user, $action, $weather);
+        $reward = ($this->performCityAction)($user, $action, $weather, $work->available_at);
 
         $summary = $reward['items_used'] === ''
             ? "Action completed: +{$reward['xp']} XP"
@@ -205,6 +205,10 @@ class AdvanceWorkLoop
 
         if ($reward['levels_gained'] > 0) {
             $summary .= ", {$reward['levels_gained']} level gained";
+        }
+
+        foreach ($reward['event_bonuses'] as $eventBonus) {
+            $summary .= ", {$eventBonus}";
         }
 
         $summary .= '.';

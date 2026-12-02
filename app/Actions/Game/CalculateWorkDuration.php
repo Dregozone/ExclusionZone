@@ -6,7 +6,9 @@ use App\Models\City;
 use App\Models\CityAction;
 use App\Models\User;
 use App\Models\UserSkill;
+use App\Models\WorldEvent;
 use App\Weather;
+use App\WorldEventType;
 use Illuminate\Support\Facades\DB;
 
 class CalculateWorkDuration
@@ -72,11 +74,12 @@ class CalculateWorkDuration
     }
 
     /**
-     * Bad weather and the survivor's hunger and fatigue each add a percentage to the timer.
+     * Bad weather, a radiation storm over the city, and the survivor's hunger and fatigue each add a percentage to the timer.
      */
     private function applyTimerIncreases(User $user, int $duration): int
     {
         $increasePercent = $this->currentWeather($user)->timerIncreasePercent()
+            + WorldEvent::modifierTotal($user->location?->city_id, WorldEventType::RadiationStorm, 'work_timer_increase_percent')
             + $this->trackSurvivalNeeds->timerIncreasePercent($user);
 
         return min(self::MAXIMUM_DURATION_SECONDS, (int) ceil($duration * (100 + $increasePercent) / 100));

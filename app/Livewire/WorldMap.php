@@ -4,6 +4,8 @@ namespace App\Livewire;
 
 use App\Actions\Game\BuildWorldMapData;
 use App\Models\User;
+use App\Models\WorldEvent;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -23,5 +25,16 @@ class WorldMap extends Component
         $user = auth()->user();
 
         return (new BuildWorldMapData)($user);
+    }
+
+    /**
+     * World events running anywhere right now, shown above the map.
+     *
+     * @return Collection<int, WorldEvent>
+     */
+    #[Computed]
+    public function worldEvents(): Collection
+    {
+        return WorldEvent::query()->activeAt()->orderBy('ends_at')->get();
     }
 }

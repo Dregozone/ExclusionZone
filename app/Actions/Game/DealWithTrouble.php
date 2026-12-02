@@ -11,6 +11,8 @@ use App\Models\TroubleEncounter;
 use App\Models\TroubleType;
 use App\Models\User;
 use App\Models\UserSkill;
+use App\Models\WorldEvent;
+use App\WorldEventType;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Lottery;
@@ -46,7 +48,7 @@ class DealWithTrouble
             if ($won) {
                 $damage = (int) ceil($damage * (int) config('trouble.fight.damage_taken_on_win_percent') / 100);
                 $levelsGained = $skillProgress->gainExperience($troubleType->xp_reward);
-                $lootName = $this->giveLoot($user, $troubleType);
+                $lootName = $this->giveLoot($user, $troubleType, $encounter->city_id);
                 $encounter->delete();
             }
 
@@ -246,9 +248,11 @@ class DealWithTrouble
     }
 
     /**
+     * A raider surge over the city makes the raiders carry more.
+     *
      * @return string|null What was looted, such as "+2 Metal Parts".
      */
-    private function giveLoot(User $user, TroubleType $troubleType): ?string
+    private function giveLoot(User $user, TroubleType $troubleType, ?int $cityId = null): ?string
     {
         $lootItem = $troubleType->lootItem;
 
@@ -256,10 +260,13 @@ class DealWithTrouble
             return null;
         }
 
-        $user->inventoryItems()->firstOrCreate(['item_id' => $lootItem->id], ['quantity' => 0])
-            ->increment('quantity', $troubleType->loot_quantity);
+        $quantity = (int) ceil($troubleType->loot_quantity
+            * (100 + WorldEvent::modifierTotal($cityId, WorldEventType::RaiderSurge, 'trouble_loot_bonus_percent')) / 100);
 
-        return "+{$troubleType->loot_quantity} {$lootItem->name}";
+        $user->inventoryItems()->firstOrCreate(['item_id' => $lootItem->id], ['quantity' => 0])
+            ->increment('quantity', $quantity);
+
+        return "+{$quantity} {$lootItem->name}";
     }
 
     /**

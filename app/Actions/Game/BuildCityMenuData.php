@@ -17,7 +17,9 @@ use App\Models\UserEquipment;
 use App\Models\UserQuest;
 use App\Models\UserSkill;
 use App\Models\UserWork;
+use App\Models\WorldEvent;
 use App\Weather;
+use App\WorldEventType;
 use Illuminate\Support\Collection;
 
 class BuildCityMenuData
@@ -141,6 +143,8 @@ class BuildCityMenuData
             'loadout' => $user->cosmeticLoadout,
             'weather' => $city?->weather,
             'local_event' => $this->localEventFor($city?->weather, $city?->trouble_chance_pct),
+            'world_events' => $worldEvents = WorldEvent::affecting($city?->id),
+            'supply_drop' => $this->supplyDropFor($user, $worldEvents),
             'hooks' => collect([
                 ['key' => 'chat_send', 'route' => 'chat', 'label' => 'Open radio chat', 'description' => 'Check survivor chatter and faction rumors.'],
                 ['key' => 'trade_create', 'route' => 'trade', 'label' => 'Review trade board', 'description' => 'Price out scavenged loot and swap supplies.'],
@@ -397,6 +401,20 @@ class BuildCityMenuData
                 ->values()
                 ->all(),
         ];
+    }
+
+    /**
+     * A supply drop in the survivor's city they haven't searched yet, with whether they can search it now.
+     *
+     * @param  Collection<int, WorldEvent>  $worldEvents
+     * @return array{event: WorldEvent, available: bool}|null
+     */
+    private function supplyDropFor(User $user, Collection $worldEvents): ?array
+    {
+        $searchSupplyDrop = app(SearchSupplyDrop::class);
+        $drop = $worldEvents->first(fn (WorldEvent $event): bool => $event->type === WorldEventType::SupplyDrop && ! $searchSupplyDrop->hasSearched($user, $event));
+
+        return $drop === null ? null : ['event' => $drop, 'available' => $user->cityActionRestriction() === null];
     }
 
     private function localEventFor(?Weather $weather, ?int $troubleChance): string

@@ -10,6 +10,8 @@
         </flux:text>
     </div>
 
+    <x-zone.world-events :events="$this->worldEvents" class="mb-4" />
+
     <div class="ez-panel p-2 sm:p-4">
         <x-geo-map :map-data="$this->mapData" />
     </div>

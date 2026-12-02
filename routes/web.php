@@ -21,6 +21,7 @@ use App\Livewire\Admin\ManageQuests;
 use App\Livewire\Admin\ManageSkills;
 use App\Livewire\Admin\ManageTravelRoutes;
 use App\Livewire\Admin\ManageTroubleTypes;
+use App\Livewire\Admin\ManageWorldEvents;
 use App\Livewire\Admin\MovePlayer;
 use App\Livewire\Feedback;
 use App\Livewire\RadioHistory;
@@ -53,6 +54,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('dashboard/brain-scorcher', [GameActionController::class, 'feedBrainScorcher'])->name('brain-scorcher.store');
     Route::post('dashboard/library', [GameActionController::class, 'studyAtLibrary'])->name('library.store');
     Route::post('dashboard/eat', [GameActionController::class, 'eat'])->name('food.eat');
+    Route::post('dashboard/world-events/{worldEvent}/supply-drop', [GameActionController::class, 'searchSupplyDrop'])->name('world-events.search-supply-drop');
     Route::post('dashboard/trouble/attack', [GameActionController::class, 'attackTrouble'])->name('trouble.attack');
     Route::post('dashboard/trouble/buy-in', [GameActionController::class, 'buyWayPastTrouble'])->name('trouble.buy-in');
     Route::post('dashboard/trouble/run', [GameActionController::class, 'runFromTrouble'])->name('trouble.run');
@@ -91,6 +93,7 @@ Route::middleware(['auth'])->group(function () {
         Route::livewire('admin/travel-routes', ManageTravelRoutes::class)->name('admin.travel-routes');
         Route::livewire('admin/trouble-types', ManageTroubleTypes::class)->name('admin.trouble-types');
         Route::livewire('admin/feedback', ManageFeedback::class)->name('admin.feedback');
+        Route::livewire('admin/world-events', ManageWorldEvents::class)->name('admin.world-events');
         Route::post('dashboard/admin/roles', [AdminRoleController::class, 'update'])->name('admin.roles.update');
     });
 });
