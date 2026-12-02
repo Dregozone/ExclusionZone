@@ -25,12 +25,19 @@ class Enemy extends Model
      */
     public const COMBAT_SKILLS = ['combat_melee', 'combat_ranged'];
 
+    /**
+     * How far below a combat action's minimum level an enemy can be and still turn up in it, so tough
+     * actions don't fill up with easy enemies.
+     */
+    public const LEVEL_BAND = 20;
+
     protected $fillable = [
         'city_id',
         'key',
         'name',
         'description',
         'skill_key',
+        'level',
         'health',
         'min_damage',
         'max_damage',

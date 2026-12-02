@@ -19,6 +19,8 @@ class TroubleType extends Model
         'name',
         'description',
         'skill_key',
+        'continent',
+        'min_trouble_chance_pct',
         'fighter_level',
         'damage_min',
         'damage_max',

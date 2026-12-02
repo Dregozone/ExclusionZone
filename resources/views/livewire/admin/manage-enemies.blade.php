@@ -72,6 +72,13 @@
                     </flux:field>
 
                     <flux:field>
+                        <flux:label>{{ __('Level') }}</flux:label>
+                        <flux:input type="number" wire:model="level" min="1" max="99" />
+                        <flux:description>{{ __('Turns up in combat actions of its skill with a minimum level from this up to :band above it.', ['band' => \App\Models\Enemy::LEVEL_BAND]) }}</flux:description>
+                        <flux:error name="level" />
+                    </flux:field>
+
+                    <flux:field>
                         <flux:label>{{ __('Accuracy %') }}</flux:label>
                         <flux:input type="number" wire:model="accuracy" min="0" max="100" />
                         <flux:description>{{ __('Its chance to land a blow, lowered by the survivor\'s combat level and armour.') }}</flux:description>

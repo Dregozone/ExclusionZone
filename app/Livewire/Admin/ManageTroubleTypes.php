@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Models\Country;
 use App\Models\Item;
 use App\Models\TroubleType;
 use Flux\Flux;
@@ -35,6 +36,13 @@ class ManageTroubleTypes extends Component
     public string $skill_key = 'combat_melee';
 
     public int $fighter_level = 1;
+
+    /**
+     * The continent this trouble belongs to, or empty for trouble that can wait anywhere.
+     */
+    public string $continent = '';
+
+    public int $min_trouble_chance_pct = 0;
 
     public int $damage_min = 5;
 
@@ -87,6 +95,8 @@ class ManageTroubleTypes extends Component
         $this->description = $troubleType->description;
         $this->skill_key = $troubleType->skill_key;
         $this->fighter_level = $troubleType->fighter_level;
+        $this->continent = (string) $troubleType->continent;
+        $this->min_trouble_chance_pct = $troubleType->min_trouble_chance_pct;
         $this->damage_min = $troubleType->damage_min;
         $this->damage_max = $troubleType->damage_max;
         $this->xp_reward = $troubleType->xp_reward;
@@ -104,6 +114,8 @@ class ManageTroubleTypes extends Component
             'description' => ['required', 'string', 'max:1000'],
             'skill_key' => ['required', Rule::in(self::COMBAT_SKILL_KEYS)],
             'fighter_level' => ['required', 'integer', 'min:1', 'max:100'],
+            'continent' => ['nullable', 'string', Rule::in(Country::query()->distinct()->pluck('continent')->all())],
+            'min_trouble_chance_pct' => ['required', 'integer', 'min:0', 'max:100'],
             'damage_min' => ['required', 'integer', 'min:0', 'max:100'],
             'damage_max' => ['required', 'integer', 'gte:damage_min', 'max:100'],
             'xp_reward' => ['required', 'integer', 'min:0', 'max:10000'],
@@ -111,6 +123,8 @@ class ManageTroubleTypes extends Component
             'loot_quantity' => ['required', 'integer', 'min:0', 'max:1000'],
             'demand_value' => ['required', 'integer', 'min:1', 'max:1000'],
         ]);
+
+        $validated['continent'] = ($validated['continent'] ?? '') === '' ? null : $validated['continent'];
 
         if ($this->editingId !== null) {
             TroubleType::query()->findOrFail($this->editingId)->update($validated);
@@ -152,6 +166,8 @@ class ManageTroubleTypes extends Component
         $this->name = '';
         $this->description = '';
         $this->skill_key = 'combat_melee';
+        $this->continent = '';
+        $this->min_trouble_chance_pct = 0;
         $this->fighter_level = 1;
         $this->damage_min = 5;
         $this->damage_max = 15;
