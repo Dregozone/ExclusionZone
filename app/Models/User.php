@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -66,6 +67,8 @@ class User extends Authenticatable
             'radio_seen_message_id' => 'integer',
             'trades_seen_at' => 'datetime',
             'contracts_seen_keys' => 'array',
+            'achievements_seen_at' => 'datetime',
+            'bazaar_scrip_earned' => 'integer',
         ];
     }
 
@@ -126,6 +129,14 @@ class User extends Authenticatable
         return $this->hasMany(UserQuest::class);
     }
 
+    /**
+     * Achievements the survivor has unlocked, with when.
+     */
+    public function achievements(): BelongsToMany
+    {
+        return $this->belongsToMany(Achievement::class)->withPivot('unlocked_at', 'notified_at');
+    }
+
     public function radioMessages(): HasMany
     {
         return $this->hasMany(RadioMessage::class);
@@ -176,7 +187,9 @@ class User extends Authenticatable
     {
         $tiers = config('progression.tiers');
 
-        return $this->skills()
+        $achievementTitles = $this->achievements()->whereNotNull('title')->orderBy('sort_order')->pluck('title')->all();
+
+        return collect($achievementTitles)->concat($this->skills()
             ->with('skill:id,display_name')
             ->where('level', '>=', min(array_keys($tiers)))
             ->orderByDesc('level')
@@ -187,6 +200,7 @@ class User extends Authenticatable
                 ->map(fn (string $tierName): string => "{$tierName} {$userSkill->skill?->display_name}")
                 ->values()
                 ->all())
+            ->all())
             ->unique()
             ->values()
             ->all();

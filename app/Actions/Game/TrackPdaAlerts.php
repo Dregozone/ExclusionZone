@@ -22,10 +22,10 @@ class TrackPdaAlerts
     /**
      * The PDA tabs that raise alerts.
      */
-    public const TABS = ['radio', 'trade', 'contracts'];
+    public const TABS = ['radio', 'trade', 'contracts', 'achievements'];
 
     /**
-     * @return array{radio: int, trade: int, contracts: int}
+     * @return array{radio: int, trade: int, contracts: int, achievements: int}
      */
     public function counts(User $user): array
     {
@@ -33,6 +33,9 @@ class TrackPdaAlerts
             'radio' => $user->canPerformTask('chat_send') ? $this->unreadRadioMessages($user) : 0,
             'trade' => $user->canPerformTask('trade_create') ? $this->changedTrades($user) : 0,
             'contracts' => count(array_diff($this->contractsAlertKeys($user), $user->contracts_seen_keys ?? [])),
+            'achievements' => $user->achievements()
+                ->when($user->achievements_seen_at !== null, fn ($query) => $query->wherePivot('unlocked_at', '>', $user->achievements_seen_at))
+                ->count(),
         ];
     }
 
@@ -45,6 +48,7 @@ class TrackPdaAlerts
             'radio' => $user->forceFill(['radio_seen_message_id' => RadioMessage::query()->max('id')])->save(),
             'trade' => $user->forceFill(['trades_seen_at' => now()])->save(),
             'contracts' => $user->forceFill(['contracts_seen_keys' => $this->contractsAlertKeys($user)])->save(),
+            'achievements' => $user->forceFill(['achievements_seen_at' => now()])->save(),
             default => null,
         };
     }

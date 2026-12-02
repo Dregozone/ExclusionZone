@@ -140,6 +140,8 @@ class TradeAtBazaar
             }
 
             $user->increment('scrip', $scrip);
+            $user->increment('bazaar_scrip_earned', $scrip);
+            app(AwardAchievement::class)->check($user, 'bazaar_scrip');
 
             ActivityEvent::record($user, ActivityType::BazaarSale, quantity: $quantity);
             app(GuideFirstDay::class)->record($user, 'bazaar_sell');
