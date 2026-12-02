@@ -217,11 +217,14 @@ test('the city menu shows worn gear and what it does', function () {
     wear($user, 'crowbar', EquipSlot::RightArm);
     packGear($user, 'gas_mask');
 
-    $this->actingAs($user)->get(route('dashboard'))
+    $this->actingAs($user)->get(route('pda-tabs.show', 'gear'))
         ->assertOk()
         ->assertSee('data-test="equip-gas_mask-head"', false)
         ->assertSeeText('Scavenging work 15% faster')
-        ->assertSeeText('Fighting with your Crowbar (attack +2)')
+        ->assertSeeText('Fighting with your Crowbar (attack +2)');
+
+    $this->get(route('dashboard'))
+        ->assertOk()
         ->assertSee('data-test="action-gear-district_patrols"', false);
 });
 

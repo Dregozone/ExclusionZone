@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\UserSkill;
 use App\Weather;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Lottery;
 
@@ -124,9 +125,14 @@ class PerformCityAction
     /**
      * The items an action uses up, with how many of each the player is carrying.
      *
+     * A screen listing many actions can pass the items (keyed by item key) and the quantities carried
+     * (keyed by item id) it already loaded, so each action doesn't ask the database again.
+     *
+     * @param  Collection<string, Item>|null  $itemsByKey
+     * @param  Collection<int, int>|null  $ownedByItemId
      * @return array<int, array{item: Item, quantity: int, owned: int}>
      */
-    public function requiredItemsFor(User $user, CityAction $action): array
+    public function requiredItemsFor(User $user, CityAction $action, ?Collection $itemsByKey = null, ?Collection $ownedByItemId = null): array
     {
         $quantitiesByItemKey = collect($action->required_items ?? [])
             ->mapWithKeys(fn (array $requiredItem): array => [$requiredItem['item_key'] => (int) $requiredItem['quantity']]);
@@ -135,8 +141,10 @@ class PerformCityAction
             return [];
         }
 
-        $items = Item::query()->whereIn('key', $quantitiesByItemKey->keys())->get();
-        $ownedByItemId = $user->inventoryItems()->whereIn('item_id', $items->modelKeys())->pluck('quantity', 'item_id');
+        $items = $itemsByKey === null
+            ? Item::query()->whereIn('key', $quantitiesByItemKey->keys())->get()
+            : $itemsByKey->filter(fn (Item $item): bool => $quantitiesByItemKey->has($item->key))->values();
+        $ownedByItemId ??= $user->inventoryItems()->whereIn('item_id', $items->modelKeys())->pluck('quantity', 'item_id');
 
         return $items
             ->map(fn (Item $item): array => [
