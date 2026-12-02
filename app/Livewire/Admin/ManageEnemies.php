@@ -33,6 +33,8 @@ class ManageEnemies extends Component
 
     public string $skill_key = 'combat_melee';
 
+    public int $level = 1;
+
     public int $health = 20;
 
     public int $min_damage = 2;
@@ -66,7 +68,7 @@ class ManageEnemies extends Component
             $query->withTrashed();
         }
 
-        return $query->get(['id', 'city_id', 'key', 'name', 'skill_key', 'health', 'min_damage', 'max_damage', 'accuracy', 'defence', 'xp_reward', 'deleted_at']);
+        return $query->get(['id', 'city_id', 'key', 'name', 'skill_key', 'level', 'health', 'min_damage', 'max_damage', 'accuracy', 'defence', 'xp_reward', 'deleted_at']);
     }
 
     #[Computed]
@@ -103,6 +105,7 @@ class ManageEnemies extends Component
         $this->name = $enemy->name;
         $this->description = $enemy->description;
         $this->skill_key = $enemy->skill_key;
+        $this->level = $enemy->level;
         $this->health = $enemy->health;
         $this->min_damage = $enemy->min_damage;
         $this->max_damage = $enemy->max_damage;
@@ -121,6 +124,7 @@ class ManageEnemies extends Component
             'name' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:1000'],
             'skill_key' => ['required', Rule::in(Enemy::COMBAT_SKILLS)],
+            'level' => ['required', 'integer', 'min:1', 'max:99'],
             'health' => ['required', 'integer', 'min:1', 'max:1000'],
             'min_damage' => ['required', 'integer', 'min:0', 'max:100'],
             'max_damage' => ['required', 'integer', 'gte:min_damage', 'max:100'],
@@ -193,6 +197,7 @@ class ManageEnemies extends Component
         $this->name = '';
         $this->description = '';
         $this->skill_key = 'combat_melee';
+        $this->level = 1;
         $this->health = 20;
         $this->min_damage = 2;
         $this->max_damage = 5;

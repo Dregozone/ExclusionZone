@@ -70,9 +70,8 @@ class BuildCityMenuData
         $enemiesBySkill = $city === null
             ? collect()
             : Enemy::query()->whereBelongsTo($city)->orderBy('name')->get()->groupBy('skill_key')->map(
-                fn (Collection $enemies): array => $enemies
-                    ->map(fn (Enemy $enemy): array => ['name' => $enemy->name, ...$fightEnemy->odds($user, $enemy)])
-                    ->all(),
+                fn (Collection $enemies): Collection => $enemies
+                    ->map(fn (Enemy $enemy): array => ['name' => $enemy->name, 'level' => $enemy->level, ...$fightEnemy->odds($user, $enemy)]),
             );
 
         return [
@@ -114,7 +113,10 @@ class BuildCityMenuData
                     'has_required_items' => $missingItems === [],
                     'required_gear' => $requiredGear,
                     'reward_item_name' => $rewardItemNames->get(data_get($action->reward_profile, 'item_key')),
-                    'enemies' => $enemiesBySkill->get($action->skill_key, []),
+                    'enemies' => collect($enemiesBySkill->get($action->skill_key, []))
+                        ->filter(fn (array $enemy): bool => $enemy['level'] <= max(1, $action->min_level) && $enemy['level'] >= $action->min_level - Enemy::LEVEL_BAND)
+                        ->values()
+                        ->all(),
                     'gear_speed_percent' => $user->equipmentBonusPercent('work_speed', $action->skill_key),
                     'available' => $unavailableReason === null,
                     'unavailable_label' => $unavailableLabel,

@@ -211,6 +211,10 @@ class AdvanceWorkLoop
                 : ", +{$reward['quantity']} {$reward['item_name']}";
         }
 
+        if ($reward['rare_drop_name'] !== null) {
+            $summary .= ", rare find: +1 {$reward['rare_drop_name']}";
+        }
+
         if ($reward['health_restored'] > 0) {
             $summary .= ", +{$reward['health_restored']} health";
         }
