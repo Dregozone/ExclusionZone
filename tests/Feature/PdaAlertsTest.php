@@ -173,7 +173,7 @@ test('the PDA can ask for fresh alert counts without reloading the page', functi
     $this->actingAs($listener)
         ->getJson(route('pda-alerts.index'))
         ->assertOk()
-        ->assertExactJson(['radio' => 2, 'trade' => 0, 'contracts' => 0]);
+        ->assertExactJson(['radio' => 2, 'trade' => 0, 'contracts' => 0, 'achievements' => 0]);
 });
 
 test('guests are sent to log in before asking for alert counts', function () {

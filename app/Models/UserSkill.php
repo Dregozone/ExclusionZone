@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Game\AwardAchievement;
 use App\Events\SkillTierReached;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -52,6 +53,12 @@ class UserSkill extends Model
             if ($startingLevel < $tierLevel && $this->level >= $tierLevel) {
                 SkillTierReached::dispatch($this, $tierName);
             }
+        }
+
+        if ($levelsGained > 0 && $this->user !== null) {
+            $awardAchievement = app(AwardAchievement::class);
+            $awardAchievement->check($this->user, 'skill_level');
+            $awardAchievement->check($this->user, 'total_level');
         }
 
         return $levelsGained;

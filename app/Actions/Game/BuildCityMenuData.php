@@ -3,6 +3,7 @@
 namespace App\Actions\Game;
 
 use App\EquipSlot;
+use App\Models\Achievement;
 use App\Models\City;
 use App\Models\CityAction;
 use App\Models\Enemy;
@@ -18,6 +19,8 @@ use App\Models\UserQuest;
 use App\Models\UserSkill;
 use App\Models\UserWork;
 use App\Weather;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class BuildCityMenuData
@@ -138,6 +141,7 @@ class BuildCityMenuData
                 ->orderBy('name')
                 ->get()
                 ->mapToGroups(fn (PremiumCosmetic $cosmetic): array => [$cosmetic->cosmetic_type => $cosmetic]),
+            'achievements' => $this->achievementsFor($user),
             'loadout' => $user->cosmeticLoadout,
             'weather' => $city?->weather,
             'local_event' => $this->localEventFor($city?->weather, $city?->trouble_chance_pct),
@@ -397,6 +401,32 @@ class BuildCityMenuData
                 ->values()
                 ->all(),
         ];
+    }
+
+    /**
+     * Every achievement in list order, with when the survivor unlocked it (null while locked).
+     *
+     * @return Collection<int, array{key: string, name: string, description: string, category: string, title: ?string, is_hidden: bool, unlocked_at: ?CarbonInterface}>
+     */
+    private function achievementsFor(User $user): Collection
+    {
+        $unlockedAt = $user->achievements()->pluck('achievement_user.unlocked_at', 'achievements.id');
+        $categoryOrder = array_flip(array_keys(Achievement::CATEGORIES));
+
+        return Achievement::query()
+            ->orderBy('sort_order')
+            ->get()
+            ->sortBy(fn (Achievement $achievement): int => $categoryOrder[$achievement->category] ?? 99, SORT_NUMERIC)
+            ->map(fn (Achievement $achievement): array => [
+                'key' => $achievement->key,
+                'name' => $achievement->name,
+                'description' => $achievement->description,
+                'category' => $achievement->category,
+                'title' => $achievement->title,
+                'is_hidden' => $achievement->is_hidden,
+                'unlocked_at' => isset($unlockedAt[$achievement->id]) ? Carbon::parse($unlockedAt[$achievement->id]) : null,
+            ])
+            ->values();
     }
 
     private function localEventFor(?Weather $weather, ?int $troubleChance): string
