@@ -2,6 +2,7 @@
 
 use App\Actions\Game\TradeOnMarket;
 use App\Livewire\MarketBoard;
+use App\Livewire\TradeBoard;
 use App\Models\City;
 use App\Models\InventoryItem;
 use App\Models\Item;
@@ -168,5 +169,5 @@ test('the market tab lists, filters, sells and shows recent prices', function ()
     expect($listing->fresh()->buyer_id)->toBe($buyer->id)
         ->and(app(TradeOnMarket::class)->recentSales($listing->item)->first()['unit_price'])->toEqual(15.0);
 
-    $this->actingAs($buyer)->get(route('dashboard'))->assertSee('data-test="trade-board-tab-market"', false);
+    Livewire::actingAs($buyer)->test(TradeBoard::class)->assertSee('data-test="trade-board-tab-market"', false);
 });

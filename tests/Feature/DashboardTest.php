@@ -100,9 +100,12 @@ test('the PDA has no map or travel tabs and shows the pack as pictures', functio
         ->assertDontSee('data-test="pda-tab-travel"', false)
         ->assertSee('data-test="pda-tab-gear"', false)
         ->assertSee('data-test="pda-tab-bazaar"', false)
-        ->assertSee('data-test="pack-item-borscht"', false)
-        ->assertSee('images/items/borscht.jpg', false)
         ->assertDontSee('data-test="survivor-condition"', false);
+
+    $this->get(route('pda-tabs.show', 'pack'))
+        ->assertOk()
+        ->assertSee('data-test="pack-item-borscht"', false)
+        ->assertSee('images/items/borscht.jpg', false);
 });
 
 test('items without a picture of their own show the plain crate', function () {
@@ -110,7 +113,7 @@ test('items without a picture of their own show the plain crate', function () {
     $newItem = Item::factory()->create(['key' => 'admin_made_widget']);
     $user->inventoryItems()->create(['item_id' => $newItem->id, 'quantity' => 1]);
 
-    $this->actingAs($user)->get(route('dashboard'))
+    $this->actingAs($user)->get(route('pda-tabs.show', 'pack'))
         ->assertOk()
         ->assertSee('images/items/default.jpg', false)
         ->assertDontSee('images/items/admin_made_widget.jpg', false);

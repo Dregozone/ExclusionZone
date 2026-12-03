@@ -25,7 +25,7 @@ test('first story quest with no prerequisite appears as available', function () 
         'is_active' => true,
     ]);
 
-    $data = (new BuildCityMenuData)($user);
+    $data = (new BuildCityMenuData)->pdaTab($user, 'contracts');
 
     $available = collect($data['jobs']['available']);
     expect($available->where('type', 'story')->pluck('quest')->map->name)->toContain('Chapter One');
@@ -47,7 +47,7 @@ test('second story quest does not appear until first is completed', function () 
         'is_active' => true,
     ]);
 
-    $data = (new BuildCityMenuData)($user);
+    $data = (new BuildCityMenuData)->pdaTab($user, 'contracts');
     $available = collect($data['jobs']['available']);
 
     expect($available->where('type', 'story')->pluck('quest')->map->name)->not->toContain('Chapter Two');
@@ -77,7 +77,7 @@ test('second story quest appears after first is completed', function () {
         'completed_at' => now(),
     ]);
 
-    $data = (new BuildCityMenuData)($user);
+    $data = (new BuildCityMenuData)->pdaTab($user, 'contracts');
     $available = collect($data['jobs']['available']);
 
     expect($available->where('type', 'story')->pluck('quest')->map->name)->toContain('Chapter Two');
@@ -263,7 +263,7 @@ test('repeatable job available again shows in available section with completion_
         'completion_count' => 3,
     ]);
 
-    $data = (new BuildCityMenuData)($user);
+    $data = (new BuildCityMenuData)->pdaTab($user, 'contracts');
     $available = collect($data['jobs']['available']);
 
     $entry = $available->firstWhere('type', 'repeatable_job');
@@ -281,7 +281,7 @@ test('repeatable job the player has never taken shows in available section', fun
         'quest_type' => 'job',
     ]);
 
-    $data = (new BuildCityMenuData)($user);
+    $data = (new BuildCityMenuData)->pdaTab($user, 'contracts');
     $available = collect($data['jobs']['available']);
 
     expect($available->where('type', 'job')->pluck('quest')->map->name)->toContain('Daily Supply Run');
@@ -302,7 +302,7 @@ test('repeatable job ready to run again is listed once', function () {
         'completion_count' => 1,
     ]);
 
-    $data = (new BuildCityMenuData)($user);
+    $data = (new BuildCityMenuData)->pdaTab($user, 'contracts');
     $available = collect($data['jobs']['available']);
 
     expect($available->filter(fn (array $entry): bool => $entry['quest']->is($quest)))->toHaveCount(1);
@@ -311,7 +311,7 @@ test('repeatable job ready to run again is listed once', function () {
 test('migrations seed the story quest line and recurring jobs', function () {
     $user = User::factory()->create();
 
-    $data = (new BuildCityMenuData)($user);
+    $data = (new BuildCityMenuData)->pdaTab($user, 'contracts');
     $available = collect($data['jobs']['available']);
 
     expect($available->where('type', 'story')->pluck('quest')->map->name->all())->toBe(['Static'])
@@ -515,7 +515,7 @@ test('dashboard shows city action progress and every required item for the curre
     $user->userQuests()->create(['quest_id' => $quest->id, 'status' => 'active', 'current_step_index' => 0, 'step_action_progress' => 1]);
 
     $this->actingAs($user)
-        ->get(route('dashboard'))
+        ->get(route('pda-tabs.show', 'contracts'))
         ->assertOk()
         ->assertSee('District patrols 1/3')
         ->assertSee('Ammo Crate ×3, Sealed Rations ×2');

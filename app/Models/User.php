@@ -220,6 +220,11 @@ class User extends Authenticatable
             return $this->hasPremiumEntitlement();
         }
 
+        // The city menu eager loads role.tasks, so it can answer many of these without asking again.
+        if ($this->relationLoaded('role') && $this->role?->id === $this->role_id && $this->role->relationLoaded('tasks')) {
+            return $this->role->tasks->contains('key', $taskKey);
+        }
+
         return $this->role()
             ->with('tasks:id,key')
             ->first()

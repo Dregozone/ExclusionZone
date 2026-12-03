@@ -142,7 +142,7 @@ test('progress past the target pays nothing more', function () {
 test('the jobs tab shows the contracts, and a finished one raises the alert', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)->get(route('dashboard'))
+    $this->actingAs($user)->get(route('pda-tabs.show', 'contracts'))
         ->assertOk()
         ->assertSee('data-test="daily-contracts"', false)
         ->assertSee('Sell '.config('contracts.medium.bazaar_scrip').' scrip of goods at any bazaar');

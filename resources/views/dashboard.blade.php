@@ -77,7 +77,7 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <x-zone.scrip :amount="$bazaar['scrip']" class="rounded-sm border border-amber-400/40 px-2 py-1 text-[11px] text-amber-200" data-test="hud-scrip" />
+                    <x-zone.scrip :amount="$scrip" class="rounded-sm border border-amber-400/40 px-2 py-1 text-[11px] text-amber-200" data-test="hud-scrip" />
                     <span @class([
                         'rounded-sm border px-2 py-1 font-mono text-[11px] whitespace-nowrap',
                         'border-zinc-700 text-ez-muted' => $condition['timer_increase_percent'] === 0,
@@ -965,19 +965,11 @@
         @endif
 
         <x-pda
-            :skills="$skills"
-            :inventory="$inventory"
-            :gear="$gear"
-            :bazaar="$bazaar"
             :alerts="$alerts"
-            :cosmetics="$cosmetics"
             :player="$player"
             :city="$city"
             :country="$country"
-            :jobs="$jobs"
             :highlight-tab="$first_day['tab'] ?? null"
-            :daily-contracts="$daily_contracts"
-            :contract-streak="$contract_streak"
         />
     </div>
 </x-layouts::app>

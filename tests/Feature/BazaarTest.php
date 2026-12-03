@@ -198,7 +198,10 @@ test('the city menu shows scrip and the bazaar at a trade post', function () {
     $this->actingAs($user)->get(route('dashboard'))
         ->assertOk()
         ->assertSee('data-test="hud-scrip"', false)
-        ->assertSeeText('42')
+        ->assertSeeText('42');
+
+    $this->get(route('pda-tabs.show', 'bazaar'))
+        ->assertOk()
         ->assertSee('data-test="buy-gas_mask"', false)
         ->assertSee('data-test="sell-scrap_metal"', false)
         ->assertDontSee('data-test="bazaar-restriction"', false);
@@ -233,7 +236,7 @@ test('the city menu lists the trade post\'s own stock instead of the default', f
     $user = shopper();
     $user->location->city->bazaarItems()->attach(pricedItem('scrap_metal', 10));
 
-    $this->actingAs($user)->get(route('dashboard'))
+    $this->actingAs($user)->get(route('pda-tabs.show', 'bazaar'))
         ->assertOk()
         ->assertSee('data-test="buy-scrap_metal"', false)
         ->assertDontSee('data-test="buy-gas_mask"', false);
