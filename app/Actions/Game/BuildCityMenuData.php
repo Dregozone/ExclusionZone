@@ -143,6 +143,7 @@ class BuildCityMenuData
             'loadout' => $user->cosmeticLoadout,
             'weather' => $city?->weather,
             'local_event' => $this->localEventFor($city?->weather, $city?->trouble_chance_pct),
+            'survivors_here' => app(FindSurvivorsHere::class)($user, $city),
             'hooks' => collect([
                 ['key' => 'chat_send', 'route' => 'chat', 'label' => 'Open radio chat', 'description' => 'Check survivor chatter and faction rumors.'],
                 ['key' => 'trade_create', 'route' => 'trade', 'label' => 'Review trade board', 'description' => 'Price out scavenged loot and swap supplies.'],

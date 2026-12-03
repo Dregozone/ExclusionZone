@@ -20,6 +20,24 @@
             <h1 class="ez-label">Radio log · {{ today()->format('d M Y') }}</h1>
             <span class="ml-auto font-mono text-[10px] text-zinc-600">{{ trans_choice(':count transmission|:count transmissions', $this->messages->count()) }}</span>
         </div>
+        @if (count($this->channels) > 1)
+            <div class="flex flex-wrap gap-1" role="tablist" aria-label="Radio channel">
+                @foreach ($this->channels as $key => $label)
+                    <button
+                        type="button"
+                        role="tab"
+                        wire:click="$set('channel', '{{ $key }}')"
+                        aria-selected="{{ $channel === $key ? 'true' : 'false' }}"
+                        @class([
+                            'rounded-sm border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500',
+                            'border-emerald-500/50 bg-emerald-900/30 text-emerald-300' => $channel === $key,
+                            'border-zinc-800 text-zinc-500 hover:text-zinc-300' => $channel !== $key,
+                        ])
+                        data-test="radio-log-channel-{{ $key }}"
+                    >{{ $label }}</button>
+                @endforeach
+            </div>
+        @endif
         <label for="radio-search" class="sr-only">Search today's transmissions</label>
         <input
             id="radio-search"
