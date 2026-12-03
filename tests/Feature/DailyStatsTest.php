@@ -84,20 +84,20 @@ test('logging in records a login without extra data', function () {
         ->and(count(Login::query()->first()->getAttributes()))->toBe(3);
 });
 
-test('authenticated requests update last active at at most hourly', function () {
+test('authenticated requests update last active at at most every five minutes', function () {
     $user = User::factory()->create();
 
     Carbon::setTestNow('2026-10-15 12:00:00');
     $this->actingAs($user)->get(route('dashboard'));
     expect($user->fresh()->last_active_at->toDateTimeString())->toBe('2026-10-15 12:00:00');
 
-    Carbon::setTestNow('2026-10-15 12:30:00');
+    Carbon::setTestNow('2026-10-15 12:03:00');
     $this->actingAs($user)->get(route('dashboard'));
     expect($user->fresh()->last_active_at->toDateTimeString())->toBe('2026-10-15 12:00:00');
 
-    Carbon::setTestNow('2026-10-15 13:30:00');
+    Carbon::setTestNow('2026-10-15 12:05:00');
     $this->actingAs($user)->get(route('dashboard'));
-    expect($user->fresh()->last_active_at->toDateTimeString())->toBe('2026-10-15 13:30:00');
+    expect($user->fresh()->last_active_at->toDateTimeString())->toBe('2026-10-15 12:05:00');
 
     Carbon::setTestNow();
 });

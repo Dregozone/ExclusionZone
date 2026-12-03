@@ -8,6 +8,7 @@ use App\Models\QuestStep;
 use App\Models\User;
 use App\Models\UserQuest;
 use App\Models\UserWork;
+use App\ScripSource;
 
 /**
  * The guided first session for newly registered survivors: a "First Day" quest chain whose steps complete
@@ -159,7 +160,7 @@ class GuideFirstDay
         $parts = [];
 
         if ($scrip > 0) {
-            $user->increment('scrip', $scrip);
+            app(RecordScripChange::class)($user, $scrip, ScripSource::FirstDayReward);
             $parts[] = "+{$scrip} scrip";
         }
 

@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Actions\Game\SendRadioMessage;
 use App\Actions\Game\TrackPdaAlerts;
 use App\Livewire\Concerns\ModeratesRadioMessages;
+use App\Models\City;
 use App\Models\RadioMessage;
 use App\Models\User;
 use App\Models\UserMute;
@@ -23,18 +24,46 @@ class RadioChat extends Component
     public string $message = '';
 
     /**
-     * Only listen on the radio channel when the player is allowed to join it.
+     * Which channel the radio is tuned to: channel 7 ('global') or the city the survivor stands in ('local').
+     */
+    public string $channel = 'global';
+
+    /**
+     * Only listen on the radio channels when the player is allowed to join them. Moving to another
+     * city reloads the city menu, which tunes the local channel to the new city.
      *
      * @return array<string, string>
      */
     public function getListeners(): array
     {
-        return $this->canUseRadio
-            ? [
-                'echo-private:radio,RadioMessageSent' => 'refreshMessages',
-                'echo-private:radio,RadioMessageHidden' => 'refreshMessages',
-            ]
-            : [];
+        if (! $this->canUseRadio) {
+            return [];
+        }
+
+        $channels = array_filter([RadioMessage::channelNameFor(null), $this->localCity === null ? null : RadioMessage::channelNameFor($this->localCity->id)]);
+
+        return collect($channels)
+            ->flatMap(fn (string $channel): array => [
+                "echo-private:{$channel},RadioMessageSent" => 'refreshMessages',
+                "echo-private:{$channel},RadioMessageHidden" => 'refreshMessages',
+            ])
+            ->all();
+    }
+
+    /**
+     * The city whose local channel the survivor can hear.
+     */
+    #[Computed]
+    public function localCity(): ?City
+    {
+        return $this->player()->location()->with('city:id,city')->first()?->city;
+    }
+
+    public function tune(string $channel): void
+    {
+        $this->channel = $channel === 'local' && $this->localCity !== null ? 'local' : 'global';
+        $this->resetErrorBag();
+        unset($this->messages);
     }
 
     #[Computed]
@@ -66,7 +95,8 @@ class RadioChat extends Component
 
         return RadioMessage::query()
             ->visible()
-            ->with('user:id,name,display_title')
+            ->onChannel($this->tunedCityId())
+            ->with(['user:id,name,role_id,premium_active,display_title', ...array_map(fn (string $relation): string => "user.{$relation}", User::NAMEPLATE_RELATIONS)])
             ->latest('id')
             ->limit(self::RECENT_MESSAGE_LIMIT)
             ->get()
@@ -81,7 +111,7 @@ class RadioChat extends Component
         ]);
 
         try {
-            $sendRadioMessage($this->player(), $this->message);
+            $sendRadioMessage($this->player(), $this->message, local: $this->tunedCityId() !== null);
         } catch (AuthorizationException $exception) {
             $this->addError('message', $exception->getMessage());
             unset($this->activeMute);
@@ -108,6 +138,14 @@ class RadioChat extends Component
     public function refreshMessages(): void
     {
         unset($this->messages);
+    }
+
+    /**
+     * The city of the local channel the radio is tuned to, or null on channel 7.
+     */
+    private function tunedCityId(): ?int
+    {
+        return $this->channel === 'local' ? $this->localCity?->id : null;
     }
 
     private function player(): User

@@ -5,6 +5,7 @@ namespace App\Actions\Game;
 use App\Models\CityAction;
 use App\Models\DailyContract;
 use App\Models\User;
+use App\ScripSource;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -128,7 +129,7 @@ class TrackDailyContracts
 
     private function payOut(User $user, DailyContract $contract): string
     {
-        $user->increment('scrip', $contract->reward_scrip);
+        app(RecordScripChange::class)($user, (int) $contract->reward_scrip, ScripSource::ContractReward);
 
         if ($contract->skill_key !== null) {
             $skillProgress = $user->skillFor($contract->skill_key) ?? $this->performCityAction->createSkillProgress($user, $contract->skill_key);
@@ -154,8 +155,8 @@ class TrackDailyContracts
         $user->forceFill([
             'contract_streak' => $streak,
             'contract_streak_date' => $this->today(),
-            'scrip' => $user->scrip + $bonus,
         ])->save();
+        app(RecordScripChange::class)($user, $bonus, ScripSource::ContractStreak);
 
         return "{$line} All three done: day {$streak} of your streak, +{$bonus} bonus scrip.";
     }

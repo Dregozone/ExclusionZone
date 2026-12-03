@@ -5,6 +5,8 @@ namespace App\Actions\Game;
 use App\ActivityType;
 use App\FightOutcome;
 use App\Models\ActivityEvent;
+use App\Models\CityAction;
+use App\Models\Item;
 use App\Models\User;
 use App\Models\UserWork;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -88,7 +90,17 @@ class AdvanceWorkLoop
             return $this->endLoop($user, $work, $cycle['status'], $cycle['status'], false, startQueuedAction: ! ($cycle['fled'] ?? false));
         }
 
-        ActivityEvent::record($user, ActivityType::CyclePaid, $work->city_action_id);
+        ActivityEvent::record($user, ActivityType::CyclePaid, $work->city_action_id, details: [
+            'xp' => (int) $cycle['xp'],
+            'scrip_value' => $this->bazaarValueOf($work->cityAction),
+            'duration_seconds' => (int) $work->duration_seconds,
+        ]);
+
+        $brokenGear = app(MaintainGear::class)->wearAfterCycle($user);
+
+        if ($brokenGear !== []) {
+            $cycle['status'] .= ' Your '.implode(' and ', $brokenGear).' wore out and broke. Repair it at a trade post.';
+        }
 
         $hazards = app(ExposeToHazards::class)->afterWorkCycle($user, $work);
 
@@ -201,6 +213,10 @@ class AdvanceWorkLoop
                 : ", +{$reward['quantity']} {$reward['item_name']}";
         }
 
+        if ($reward['rare_drop_name'] !== null) {
+            $summary .= ", rare find: +1 {$reward['rare_drop_name']}";
+        }
+
         if ($reward['health_restored'] > 0) {
             $summary .= ", +{$reward['health_restored']} health";
         }
@@ -266,5 +282,16 @@ class AdvanceWorkLoop
         ])->save();
 
         return ['status' => $queueNote === null ? $status : "{$status} {$queueNote}", 'rewarded' => $rewarded, 'loop_ended' => true];
+    }
+
+    /**
+     * What a cycle's reward would fetch at a bazaar, for the balance dashboard's scrip-per-hour figures.
+     */
+    private function bazaarValueOf(?CityAction $action): int
+    {
+        $itemKey = data_get($action?->reward_profile, 'item_key');
+        $basePrice = $itemKey === null ? 0 : (int) Item::query()->where('key', $itemKey)->value('base_price');
+
+        return (int) floor($basePrice * (int) data_get($action?->reward_profile, 'quantity', 1) * (int) config('shop.sell_ratio_percent') / 100);
     }
 }

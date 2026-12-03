@@ -91,7 +91,8 @@ class TradeBoard extends Component
             ->orderByDesc('last_active_at')
             ->orderBy('name')
             ->limit(self::NEARBY_PLAYER_LIMIT)
-            ->get(['id', 'name']);
+            ->with(User::NAMEPLATE_RELATIONS)
+            ->get(['id', 'name', 'role_id', 'premium_active']);
     }
 
     #[Computed]
@@ -100,7 +101,7 @@ class TradeBoard extends Component
         return Trade::query()
             ->where('status', TradeStatus::Open)
             ->involving($this->player())
-            ->with(['initiator:id,name', 'recipient:id,name', 'city:id,city', 'items.item'])
+            ->with([...$this->nameplates('initiator'), ...$this->nameplates('recipient'), 'city:id,city', 'items.item'])
             ->latest('id')
             ->first();
     }
@@ -111,7 +112,7 @@ class TradeBoard extends Component
         return Trade::query()
             ->where('status', TradeStatus::Pending)
             ->where('initiator_id', $this->player()->id)
-            ->with('recipient:id,name')
+            ->with($this->nameplates('recipient'))
             ->latest('id')
             ->first();
     }
@@ -125,7 +126,7 @@ class TradeBoard extends Component
         return Trade::query()
             ->where('status', TradeStatus::Pending)
             ->where('recipient_id', $this->player()->id)
-            ->with('initiator:id,name')
+            ->with($this->nameplates('initiator'))
             ->latest('id')
             ->get();
     }
@@ -268,6 +269,19 @@ class TradeBoard extends Component
     private function tradeFor(int $tradeId): Trade
     {
         return Trade::query()->involving($this->player())->findOrFail($tradeId);
+    }
+
+    /**
+     * Eager loads for a trader relation, with what their name needs to show premium flair.
+     *
+     * @return list<string>
+     */
+    private function nameplates(string $relation): array
+    {
+        return [
+            "{$relation}:id,name,role_id,premium_active",
+            ...array_map(fn (string $nested): string => "{$relation}.{$nested}", User::NAMEPLATE_RELATIONS),
+        ];
     }
 
     private function player(): User

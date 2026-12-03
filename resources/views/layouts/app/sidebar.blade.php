@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+@php($uiTheme = auth()->user()?->equippedCosmetic('uiTheme'))
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark', 'ez-theme-'.$uiTheme?->styleKey() => $uiTheme]) @if ($uiTheme) data-ez-theme="{{ $uiTheme->styleKey() }}" @endif>
     <head>
         @include('partials.head')
     </head>
@@ -82,6 +83,9 @@
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="inbox" :href="route('admin.feedback')" :current="request()->routeIs('admin.feedback')" wire:navigate>
                             {{ __('Feedback Reports') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="scale" :href="route('admin.balance')" :current="request()->routeIs('admin.balance')" wire:navigate>
+                            {{ __('Economy Balance') }}
                         </flux:sidebar.item>
                     </flux:sidebar.group>
                     @endif
