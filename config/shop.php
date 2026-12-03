@@ -38,6 +38,30 @@ return [
     'scrip_per_barter_xp' => (int) env('SHOP_SCRIP_PER_BARTER_XP', 10),
 
     /*
+    | Gear wear and repair (a scrip sink): every paid work cycle wears each piece of worn gear by
+    | this many points of durability out of 100. Broken gear (0) gives no bonuses and doesn't meet
+    | an action's gear needs until it is repaired at a trade post. A full repair costs this percent
+    | of the item's base price (at least 1 scrip), less for gear that is only partly worn.
+    */
+    'gear_wear_per_cycle' => (int) env('SHOP_GEAR_WEAR_PER_CYCLE', 1),
+    'repair_cost_percent' => (int) env('SHOP_REPAIR_COST_PERCENT', 50),
+
+    /*
+    | Market listings at trade posts (see App\Actions\Game\TradeOnMarket). Listing costs a fee (a
+    | scrip sink) of this percent of the asking price, at least 1 scrip. Buyers on another continent
+    | pay a delivery fee on top and collect the goods after the delivery delay. Unsold listings
+    | expire after the given days and the goods go back to the seller.
+    */
+    'market' => [
+        'listing_fee_percent' => (int) env('SHOP_MARKET_LISTING_FEE_PERCENT', 5),
+        'delivery_fee_percent' => (int) env('SHOP_MARKET_DELIVERY_FEE_PERCENT', 10),
+        'delivery_minutes' => (int) env('SHOP_MARKET_DELIVERY_MINUTES', 30),
+        'expiry_days' => (int) env('SHOP_MARKET_EXPIRY_DAYS', 7),
+        'max_price' => 100000,
+        'recent_sales_shown' => 20,
+    ],
+
+    /*
     | Item keys every bazaar keeps in stock, in the order they are shown.
     */
     'stock' => [

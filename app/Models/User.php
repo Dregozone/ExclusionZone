@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\ScripSource;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -37,6 +38,7 @@ class User extends Authenticatable
     {
         static::created(function (self $user): void {
             $user->initializeGameProfile();
+            $user->recordStartingScrip();
         });
     }
 
@@ -321,15 +323,35 @@ class User extends Authenticatable
     }
 
     /**
-     * Everything the survivor is wearing or holding.
+     * Everything the survivor is wearing or holding that still works. Broken gear (worn down to 0
+     * durability) does nothing until it is repaired.
      *
      * @return Collection<int, Item>
      */
     public function wornItems(): Collection
     {
-        $this->loadMissing('equipment.item');
+        $this->loadMissing('equipment.item', 'gearConditions');
+        $brokenItemIds = $this->gearConditions->where('durability', '<=', 0)->pluck('item_id')->all();
 
-        return $this->equipment->pluck('item')->filter()->values();
+        return $this->equipment->pluck('item')->filter()->reject(fn (Item $item): bool => in_array($item->id, $brokenItemIds, true))->values();
+    }
+
+    /**
+     * How worn the survivor's gear is; gear without a row is as new.
+     */
+    public function gearConditions(): HasMany
+    {
+        return $this->hasMany(GearCondition::class);
+    }
+
+    /**
+     * The durability of one piece of the survivor's gear, out of 100.
+     */
+    public function durabilityOf(Item $item): int
+    {
+        $this->loadMissing('gearConditions');
+
+        return (int) ($this->gearConditions->firstWhere('item_id', $item->id)?->durability ?? 100);
     }
 
     public function skillFor(string $skillKey): ?UserSkill
@@ -348,6 +370,18 @@ class User extends Authenticatable
     public function isMuted(): bool
     {
         return $this->activeMutes()->exists();
+    }
+
+    /**
+     * Survivors start with a little scrip in their pocket; the ledger records it so it always adds up.
+     */
+    protected function recordStartingScrip(): void
+    {
+        $startingScrip = (int) self::query()->whereKey($this->id)->value('scrip');
+
+        if ($startingScrip > 0) {
+            ScripTransaction::query()->create(['user_id' => $this->id, 'amount' => $startingScrip, 'source' => ScripSource::StartingScrip]);
+        }
     }
 
     protected function initializeGameProfile(): void

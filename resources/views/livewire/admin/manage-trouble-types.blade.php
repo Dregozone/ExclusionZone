@@ -57,6 +57,24 @@
                         </flux:field>
 
                         <flux:field>
+                            <flux:label>{{ __('Continent') }}</flux:label>
+                            <flux:select wire:model="continent">
+                                <flux:select.option value="">{{ __('Anywhere') }}</flux:select.option>
+                                @foreach (\App\Models\Country::query()->distinct()->orderBy('continent')->pluck('continent') as $continentOption)
+                                    <flux:select.option value="{{ $continentOption }}">{{ $continentOption }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+                            <flux:error name="continent" />
+                        </flux:field>
+
+                        <flux:field>
+                            <flux:label>{{ __('Minimum city trouble chance %') }}</flux:label>
+                            <flux:input type="number" wire:model="min_trouble_chance_pct" min="0" max="100" />
+                            <flux:description>{{ __('Only waits at cities at least this dangerous.') }}</flux:description>
+                            <flux:error name="min_trouble_chance_pct" />
+                        </flux:field>
+
+                        <flux:field>
                             <flux:label>{{ __('Damage min') }}</flux:label>
                             <flux:input type="number" wire:model="damage_min" min="0" max="100" />
                             <flux:error name="damage_min" />

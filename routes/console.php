@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('weather:roll')->hourly();
 Schedule::command('work:advance-loops')->everyMinute()->withoutOverlapping();
+Schedule::command('market:expire')->hourly()->withoutOverlapping();

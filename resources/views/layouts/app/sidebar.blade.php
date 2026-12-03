@@ -84,6 +84,9 @@
                         <flux:sidebar.item icon="inbox" :href="route('admin.feedback')" :current="request()->routeIs('admin.feedback')" wire:navigate>
                             {{ __('Feedback Reports') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="scale" :href="route('admin.balance')" :current="request()->routeIs('admin.balance')" wire:navigate>
+                            {{ __('Economy Balance') }}
+                        </flux:sidebar.item>
                     </flux:sidebar.group>
                     @endif
                 </flux:sidebar.nav>

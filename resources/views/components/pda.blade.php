@@ -63,11 +63,13 @@
             if (window.Echo) {
                 try {
                     @if ($player->canPerformTask('chat_send'))
-                        window.Echo.private('radio').listen('RadioMessageSent', (event) => {
-                            if (event.user_id !== {{ $player->id }}) {
-                                this.raise('radio');
-                            }
-                        });
+                        @foreach (array_filter(['radio', $city ? \App\Models\RadioMessage::channelNameFor($city->id) : null]) as $radioChannel)
+                            window.Echo.private(@js($radioChannel)).listen('RadioMessageSent', (event) => {
+                                if (event.user_id !== {{ $player->id }}) {
+                                    this.raise('radio');
+                                }
+                            });
+                        @endforeach
                     @endif
                     @if ($player->canPerformTask('trade_create'))
                         window.Echo.private('App.Models.User.{{ $player->id }}').listen('TradeUpdated', () => this.raise('trade'));
@@ -157,6 +159,7 @@
         },
     }"
     @keydown.escape.window="open = false"
+    @ez-open-pda.window="tab = $event.detail.tab; open = true"
 >
     {{-- Floating toggle button, with a red bell when something on the PDA needs a look --}}
     <button
