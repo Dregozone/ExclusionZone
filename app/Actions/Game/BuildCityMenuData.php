@@ -484,6 +484,19 @@ class BuildCityMenuData
             'from_city' => $activeWork->originCity?->city,
             'to_city' => $activeWork->destinationCity?->city,
             'route_stops' => $this->queuedStopNamesFor($activeWork),
+            'queued_action' => $activeWork->nextCityAction === null ? null : [
+                'id' => $activeWork->nextCityAction->id,
+                'label' => $activeWork->nextCityAction->label,
+            ],
+            'can_queue' => ($activeWork->isCityAction() || $activeWork->isTravel()) && ! $activeWork->is_retreat,
+            'queueable_actions' => $activeWork->isTravel() && ! $activeWork->is_retreat
+                ? CityAction::query()
+                    ->where('city_id', app(QueueNextAction::class)->cityTheQueueStartsIn($activeWork))
+                    ->orderBy('label')
+                    ->get(['id', 'label'])
+                    ->map(fn (CityAction $action): array => ['id' => $action->id, 'label' => $action->label])
+                    ->all()
+                : [],
             'enemy' => $activeWork->enemy === null ? null : [
                 'name' => $activeWork->enemy->name,
                 'description' => $activeWork->enemy->description,

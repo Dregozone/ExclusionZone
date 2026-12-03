@@ -10,6 +10,7 @@ use App\Actions\Game\EquipItem;
 use App\Actions\Game\EquipPremiumCosmetic;
 use App\Actions\Game\GuideFirstDay;
 use App\Actions\Game\MaintainGear;
+use App\Actions\Game\QueueNextAction;
 use App\Actions\Game\StartUserWork;
 use App\Actions\Game\TradeAtBazaar;
 use App\Actions\Game\UseMedicalItem;
@@ -256,6 +257,31 @@ class GameActionController extends Controller
         }
 
         return to_route('dashboard')->with('status', $result['status']);
+    }
+
+    public function queueNextAction(PerformCityActionRequest $request, QueueNextAction $queueNextAction): RedirectResponse
+    {
+        $action = CityAction::query()->findOrFail($request->integer('city_action_id'));
+
+        try {
+            $this->authorizeTask($request, 'city_action_perform');
+            $queueNextAction($request->user(), $action);
+        } catch (AuthorizationException $exception) {
+            return back()->with('toast', $this->dangerToast($exception->getMessage()));
+        }
+
+        return to_route('dashboard')->with('status', "{$action->label} is queued. It starts when your current work ends, if you can still do it then.");
+    }
+
+    public function clearQueuedAction(Request $request, QueueNextAction $queueNextAction): RedirectResponse
+    {
+        try {
+            $queueNextAction->clear($request->user());
+        } catch (AuthorizationException $exception) {
+            return back()->with('toast', $this->dangerToast($exception->getMessage()));
+        }
+
+        return to_route('dashboard')->with('status', 'Queue cleared. Nothing will start after your current work.');
     }
 
     public function skipFirstDay(Request $request, GuideFirstDay $guideFirstDay): RedirectResponse
