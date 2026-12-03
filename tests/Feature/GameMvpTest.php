@@ -48,8 +48,8 @@ test('city actions are filtered by the current location and movement refreshes t
     $this->actingAs($user);
 
     $this->get(route('dashboard'))
-        ->assertSee('District patrols')
-        ->assertDontSee('Harbor fishing');
+        ->assertSee('data-test="action-district_patrols"', false)
+        ->assertDontSee('data-test="action-harbor_fishing"', false);
 
     $warsaw = City::query()->where('city', 'Warsaw')->firstOrFail();
 
@@ -67,7 +67,7 @@ test('city actions are filtered by the current location and movement refreshes t
 
     $this->get(route('dashboard'))
         ->assertSee('Defensive wall building')
-        ->assertDontSee('District patrols');
+        ->assertDontSee('data-test="action-district_patrols"', false);
 
     Carbon::setTestNow();
 });
