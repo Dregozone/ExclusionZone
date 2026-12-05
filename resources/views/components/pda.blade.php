@@ -1,18 +1,9 @@
 @props([
-    'skills',
-    'inventory',
-    'gear',
-    'bazaar',
     'alerts',
-    'cosmetics',
     'player',
     'city',
     'country',
-    'jobs',
     'highlightTab' => null,
-    'dailyContracts' => collect(),
-    'contractStreak' => 0,
-    'achievements' => collect(),
 ])
 
 @php
@@ -30,19 +21,6 @@
         'admin' => ['Admin', 'Admin Console', 'M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z'],
     ])->when(! $isStaff, fn ($tabs) => $tabs->except('admin'));
     $alertTotal = array_sum($alerts);
-    $rarityText = [
-        'common' => 'text-ez-muted',
-        'uncommon' => 'text-emerald-300',
-        'rare' => 'text-sky-300',
-        'epic' => 'text-fuchsia-300',
-        'scorched' => 'text-orange-300',
-    ];
-    $shop = [
-        'sellRatio' => (int) config('shop.sell_ratio_percent'),
-        'barterBonus' => $bazaar['barter_sell_bonus_percent'],
-        'bulkTenths' => (int) config('shop.bulk_bonus_tenths_percent_per_item'),
-        'maxBulk' => (int) config('shop.maximum_bulk_bonus_percent'),
-    ];
 @endphp
 
 <div
@@ -51,14 +29,21 @@
         tab: @js($highlightTab) ?? (@js($tabs->keys()).includes(sessionStorage.getItem('pda_tab')) ? sessionStorage.getItem('pda_tab') : 'pack'),
         tabNames: @js($tabs->map(fn (array $tab): string => $tab[1])),
         alerts: @js($alerts),
+        lazyTabs: @js(\App\Actions\Game\BuildCityMenuData::LAZY_PDA_TABS),
+        loadedTabs: {},
         get alertTotal() {
             return Object.values(this.alerts).reduce((total, count) => total + count, 0);
         },
         init() {
-            this.$watch('open', v => { sessionStorage.setItem('pda_open', v); this.seeCurrentTab(); });
-            this.$watch('tab', v => { sessionStorage.setItem('pda_tab', v); this.seeCurrentTab(); this.showCurrentTab(); });
+            this.$watch('open', v => { sessionStorage.setItem('pda_open', v); this.seeCurrentTab(); this.loadCurrentTab(); });
+            this.$watch('tab', v => { sessionStorage.setItem('pda_tab', v); this.seeCurrentTab(); this.showCurrentTab(); this.loadCurrentTab(); });
             this.$watch('open', v => v && this.$nextTick(() => this.showCurrentTab()));
-            this.$nextTick(() => this.seeCurrentTab());
+            this.$nextTick(() => { this.seeCurrentTab(); this.loadCurrentTab(); });
+
+            {{-- After eating, trading or a work cycle, tabs already opened are fetched again so they show what really happened. --}}
+            window.addEventListener('ez:live-refreshed', () => {
+                Object.keys(this.loadedTabs).forEach((lazyTab) => this.loadTab(lazyTab));
+            });
 
             {{-- Counts come back with every live refresh of the city menu, such as after eating or a work cycle. --}}
             window.addEventListener('ez:live-refreshed', (event) => {
@@ -79,16 +64,43 @@
             if (window.Echo) {
                 try {
                     @if ($player->canPerformTask('chat_send'))
-                        window.Echo.private('radio').listen('RadioMessageSent', (event) => {
-                            if (event.user_id !== {{ $player->id }}) {
-                                this.raise('radio');
-                            }
-                        });
+                        @foreach (array_filter(['radio', $city ? \App\Models\RadioMessage::channelNameFor($city->id) : null]) as $radioChannel)
+                            window.Echo.private(@js($radioChannel)).listen('RadioMessageSent', (event) => {
+                                if (event.user_id !== {{ $player->id }}) {
+                                    this.raise('radio');
+                                }
+                            });
+                        @endforeach
                     @endif
                     @if ($player->canPerformTask('trade_create'))
                         window.Echo.private('App.Models.User.{{ $player->id }}').listen('TradeUpdated', () => this.raise('trade'));
                     @endif
                 } catch {}
+            }
+        },
+        {{-- Heavy tabs are fetched the first time they are opened, so the city menu itself stays small and quick. --}}
+        loadCurrentTab() {
+            if (this.open && this.lazyTabs.includes(this.tab) && ! this.loadedTabs[this.tab]) {
+                this.loadTab(this.tab);
+            }
+        },
+        async loadTab(lazyTab) {
+            this.loadedTabs[lazyTab] = true;
+
+            try {
+                const response = await fetch(@js(route('pda-tabs.show', '__tab__')).replace('__tab__', lazyTab), {
+                    headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+
+                if (! response.ok) {
+                    throw new Error(response.statusText);
+                }
+
+                this.$root.querySelector(`[data-pda-lazy='${lazyTab}']`).innerHTML = await response.text();
+            } catch {
+                this.loadedTabs[lazyTab] = false;
+                this.$root.querySelector(`[data-pda-lazy='${lazyTab}']`).innerHTML = '<p class=\'px-4 py-16 text-center font-mono text-[10px] uppercase tracking-[0.3em] text-red-300\'>No signal. Close and reopen the tab to try again.</p>';
             }
         },
         isBroadcasting() {
@@ -139,17 +151,16 @@
             this.alerts[alertTab] = 0;
             window.Livewire?.dispatch('pda-tab-seen', { tab: alertTab });
 
-            {{-- The radio and trade tabs are Livewire components that hear the event above; the Jobs and Feats tabs are not. --}}
-            if (alertTab === 'contracts' || alertTab === 'achievements') {
-                fetch(@js(route('pda-alerts.seen', '__tab__')).replace('__tab__', alertTab), {
-                    method: 'POST',
-                    headers: { 'X-CSRF-TOKEN': @js(csrf_token()), Accept: 'application/json' },
-                    credentials: 'same-origin',
-                }).catch(() => {});
-            }
+            {{-- The radio and trade tabs are lazy Livewire components that hear the event above only once loaded, so tell the server too. --}}
+            fetch(@js(route('pda-alerts.seen', '__tab__')).replace('__tab__', alertTab), {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': @js(csrf_token()), Accept: 'application/json' },
+                credentials: 'same-origin',
+            }).catch(() => {});
         },
     }"
     @keydown.escape.window="open = false"
+    @ez-open-pda.window="tab = $event.detail.tab; open = true"
 >
     {{-- Floating toggle button, with a red bell when something on the PDA needs a look --}}
     <button
@@ -271,526 +282,69 @@
                     {{-- Tab content area --}}
                     <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth" tabindex="-1">
                         {{-- SKILLS tab --}}
-                        <div x-show="tab === 'skills'" class="p-4" data-work-live="skills">
-                            <div class="mb-3 flex items-baseline justify-between gap-3">
-                                <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600">Skill Tracker</p>
-                                <p class="font-mono text-[10px] uppercase tracking-wider text-zinc-500" data-test="skills-total-level">
-                                    Total LV <span class="text-sm font-semibold text-emerald-400">{{ number_format($skills->sum('level')) }}</span>
-                                </p>
+                        <div x-show="tab === 'skills'" data-pda-lazy="skills" data-test="pda-panel-skills">
+                            <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
+                                <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
+                                Loading…
                             </div>
-                            <ul class="space-y-1.5">
-                                @foreach ($skills as $skill)
-                                    <li class="flex items-center gap-3 rounded-md border border-zinc-800/80 bg-zinc-900/40 p-2 transition-colors hover:border-emerald-500/40 hover:bg-zinc-900/70" data-test="skill-row-{{ $skill->skill?->key }}">
-                                        <div class="relative h-12 w-12 shrink-0 overflow-hidden rounded-md ring-1 ring-white/10">
-                                            <img src="{{ asset($skill->skill?->imagePath() ?? 'images/work/default.jpg') }}" alt="" class="h-full w-full object-cover" loading="lazy" />
-                                            <span class="absolute inset-0 bg-linear-to-t from-black/50 to-transparent" aria-hidden="true"></span>
-                                        </div>
-                                        <div class="min-w-0 flex-1">
-                                            <div class="flex items-baseline justify-between gap-2">
-                                                <p class="min-w-0 truncate text-sm font-medium text-zinc-100" title="{{ $skill->skill?->description }}">{{ $skill->skill?->display_name }}</p>
-                                                <p class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-zinc-500">LV <span class="text-base leading-none font-semibold text-emerald-400">{{ $skill->level }}</span></p>
-                                            </div>
-                                            <div
-                                                class="ez-meter mt-1.5 !h-1.5 text-emerald-400"
-                                                role="progressbar"
-                                                aria-label="{{ $skill->skill?->display_name }} progress to level {{ $skill->level + 1 }}"
-                                                aria-valuemin="0"
-                                                aria-valuemax="{{ $skill->xpForNextLevel() }}"
-                                                aria-valuenow="{{ $skill->xp }}"
-                                            >
-                                                <div class="ez-meter-fill" style="width: {{ $skill->progressPercent() }}%"></div>
-                                            </div>
-                                            <div class="mt-1 flex items-baseline justify-between gap-2 font-mono text-[10px] tabular-nums text-zinc-500">
-                                                <span data-test="skill-xp"><span class="text-zinc-300">{{ number_format($skill->xp) }}</span> / {{ number_format($skill->xpForNextLevel()) }} XP</span>
-                                                <span class="truncate">{{ number_format($skill->xpToNextLevel()) }} to LV{{ $skill->level + 1 }}</span>
-                                            </div>
-                                        </div>
-                                    </li>
-                                @endforeach
-                            </ul>
                         </div>
 
 
                         {{-- PACK (inventory) tab: pictures at a glance, tap one for the details --}}
-                        <div x-show="tab === 'pack'" x-data="{ selected: null }" class="p-4">
-                            <p class="mb-3 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600">Inventory</p>
-                            <div data-work-live="pack">
-                                @if ($inventory->isEmpty())
-                                    <div class="flex flex-col items-center justify-center py-12 text-center">
-                                        <svg class="mb-3 h-8 w-8 text-zinc-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
-                                        </svg>
-                                        <p class="text-xs text-zinc-600">Pack is empty.</p>
-                                        <p class="mt-1 text-xs text-zinc-700">Complete a city action to collect loot.</p>
-                                    </div>
-                                @else
-                                    <ul class="grid grid-cols-4 gap-2" role="list" data-test="pack-grid">
-                                        @foreach ($inventory as $inventoryItem)
-                                            <li class="group relative">
-                                                <button
-                                                    type="button"
-                                                    @click="selected = selected === {{ $inventoryItem->item->id }} ? null : {{ $inventoryItem->item->id }}"
-                                                    :aria-pressed="(selected === {{ $inventoryItem->item->id }}).toString()"
-                                                    :class="selected === {{ $inventoryItem->item->id }} ? 'ring-2 ring-emerald-400' : ''"
-                                                    class="block w-full rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                                                    title="{{ $inventoryItem->item->name }}"
-                                                    data-test="pack-item-{{ $inventoryItem->item->key }}"
-                                                >
-                                                    <x-zone.item-image :item="$inventoryItem->item" :quantity="$inventoryItem->quantity" class="aspect-square w-full" />
-                                                    <span class="sr-only">{{ $inventoryItem->item->name }}, {{ $inventoryItem->quantity }} carried</span>
-                                                </button>
-                                                <span class="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 rounded-sm bg-black/90 px-1.5 py-0.5 font-mono text-[10px] whitespace-nowrap text-ez-ink pointer-fine:group-hover:block" aria-hidden="true">{{ $inventoryItem->item->name }}</span>
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                    <p class="mt-3 text-center text-[11px] text-zinc-600" x-show="selected === null">Tap an item to read about it.</p>
-
-                                    @foreach ($inventory as $inventoryItem)
-                                        @php
-                                            $item = $inventoryItem->item;
-                                            $facts = array_values(array_filter([
-                                                $item->hunger_restored ? 'Hunger -'.$item->hunger_restored : null,
-                                                $item->fatigue_restored ? 'Fatigue -'.$item->fatigue_restored : null,
-                                                $item->health_restored ? 'Health +'.$item->health_restored : null,
-                                                ...$item->equipEffects(),
-                                                $item->isWeapon() && ! $item->isWearable() ? 'Attack +'.$item->attack_bonus : null,
-                                                $item->isSellable() ? 'Worth '.$item->base_price.' scrip' : null,
-                                            ]));
-                                        @endphp
-                                        <div x-show="selected === {{ $item->id }}" x-cloak class="mt-3 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3" data-test="pack-detail-{{ $item->key }}">
-                                            <div class="flex items-start gap-3">
-                                                <x-zone.item-image :item="$item" class="size-16" />
-                                                <div class="min-w-0 flex-1">
-                                                    <p class="text-sm font-medium text-zinc-100">{{ $item->name }} <span class="font-mono text-zinc-500">×{{ $inventoryItem->quantity }}</span></p>
-                                                    <p class="font-mono text-[10px] tracking-wider uppercase {{ $rarityText[$item->rarity->value] }}">{{ $item->rarity->label() }}@if ($item->is_quest_item) · Quest item @endif</p>
-                                                    <p class="mt-1 text-xs text-zinc-400">{{ $item->description }}</p>
-                                                </div>
-                                            </div>
-                                            @if ($facts !== [])
-                                                <ul class="mt-2 flex flex-wrap gap-1 text-[11px]">
-                                                    @foreach ($facts as $fact)
-                                                        <li class="rounded-sm border border-zinc-700 px-1.5 py-0.5 text-zinc-300">{{ $fact }}</li>
-                                                    @endforeach
-                                                </ul>
-                                            @endif
-                                            <div class="mt-3 flex flex-wrap gap-2">
-                                                @if ($item->isFood())
-                                                    <form method="POST" action="{{ route('food.eat') }}" data-quick-action>
-                                                        @csrf
-                                                        <input type="hidden" name="item_id" value="{{ $item->id }}">
-                                                        <flux:button type="submit" size="sm">Eat one</flux:button>
-                                                    </form>
-                                                @elseif ($item->isMedical())
-                                                    <form method="POST" action="{{ route('medical.use') }}" data-quick-action>
-                                                        @csrf
-                                                        <input type="hidden" name="item_id" value="{{ $item->id }}">
-                                                        <flux:button type="submit" size="sm">Use one</flux:button>
-                                                    </form>
-                                                @endif
-                                                @if ($item->isWearable())
-                                                    <form method="POST" action="{{ route('gear.equip') }}" data-quick-action>
-                                                        @csrf
-                                                        <input type="hidden" name="item_id" value="{{ $item->id }}">
-                                                        <flux:button type="submit" size="sm" variant="primary">Wear it</flux:button>
-                                                    </form>
-                                                @endif
-                                                <flux:button type="button" size="sm" variant="ghost" @click="selected = null">Close</flux:button>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                @endif
+                        <div x-show="tab === 'pack'" data-pda-lazy="pack" data-test="pda-panel-pack">
+                            <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
+                                <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
+                                Loading…
                             </div>
                         </div>
 
                         {{-- GEAR tab: what the survivor wears, and what it does --}}
-                        <div x-show="tab === 'gear'" class="space-y-4 p-4" data-work-live="gear">
-                            <div>
-                                <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600">Worn gear</p>
-                                <p class="mt-1 text-xs text-zinc-500">Wear one item per slot. Tools speed up their skill's work, and held weapons hit harder in fights. Worn items leave your pack until you take them off.</p>
-                            </div>
-
-                            @php $slots = collect($gear['slots'])->keyBy(fn (array $entry): string => $entry['slot']->value); @endphp
-                            <div class="grid grid-cols-3 gap-2" data-test="gear-slots">
-                                @foreach ([null, 'head', null, 'right_arm', 'body', 'left_arm', null, 'feet', null] as $slotKey)
-                                    @if ($slotKey === null)
-                                        <div aria-hidden="true"></div>
-                                    @else
-                                        @php $entry = $slots[$slotKey]; @endphp
-                                        @if ($entry['item'])
-                                            <form method="POST" action="{{ route('gear.unequip') }}" data-quick-action>
-                                                @csrf
-                                                <input type="hidden" name="slot" value="{{ $slotKey }}">
-                                                <button type="submit" class="group flex w-full flex-col items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/30 p-1.5 text-center transition hover:border-red-400/60" title="Take off {{ $entry['item']->name }}" data-test="gear-slot-{{ $slotKey }}">
-                                                    <x-zone.item-image :item="$entry['item']" class="aspect-square w-full" />
-                                                    <span class="w-full truncate text-[10px] text-zinc-200">{{ $entry['item']->name }}</span>
-                                                    <span class="font-mono text-[9px] tracking-wider text-zinc-500 uppercase group-hover:text-red-300">{{ $entry['slot']->label() }} · take off</span>
-                                                </button>
-                                            </form>
-                                        @else
-                                            <div class="flex aspect-[3/4] flex-col items-center justify-center rounded-lg border border-dashed border-zinc-700 p-1.5 text-center" data-test="gear-slot-{{ $slotKey }}">
-                                                <span class="font-mono text-[9px] tracking-wider text-zinc-600 uppercase">{{ $entry['slot']->label() }}</span>
-                                                <span class="mt-1 text-[10px] text-zinc-700">Empty</span>
-                                            </div>
-                                        @endif
-                                    @endif
-                                @endforeach
-                            </div>
-
-                            <div class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-                                <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-600">What your gear does</p>
-                                @if ($gear['effects'] === [])
-                                    <p class="mt-1 text-xs text-zinc-500">Nothing yet. Put on boots, tools or a mask to work faster and stay safer.</p>
-                                @else
-                                    <ul class="mt-1 space-y-0.5 text-xs text-emerald-300" data-test="gear-effects">
-                                        @foreach ($gear['effects'] as $effect)
-                                            <li>{{ $effect }}</li>
-                                        @endforeach
-                                    </ul>
-                                @endif
-                            </div>
-
-                            <div class="space-y-2">
-                                <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-600">Wearable gear in your pack</p>
-                                @forelse ($gear['wearables'] as $wearable)
-                                    <div class="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-2">
-                                        <x-zone.item-image :item="$wearable['item']" :quantity="$wearable['owned']" class="size-12" />
-                                        <div class="min-w-0 flex-1">
-                                            <p class="truncate text-sm font-medium text-zinc-200">{{ $wearable['item']->name }}</p>
-                                            <p class="text-[11px] text-zinc-500">{{ implode(' · ', $wearable['item']->equipEffects()) ?: 'No bonus' }}</p>
-                                        </div>
-                                        <div class="flex shrink-0 flex-col gap-1">
-                                            @foreach ($wearable['slots'] as $slot)
-                                                <form method="POST" action="{{ route('gear.equip') }}" data-quick-action>
-                                                    @csrf
-                                                    <input type="hidden" name="item_id" value="{{ $wearable['item']->id }}">
-                                                    <input type="hidden" name="slot" value="{{ $slot->value }}">
-                                                    <flux:button type="submit" size="xs" variant="primary" data-test="equip-{{ $wearable['item']->key }}-{{ $slot->value }}">
-                                                        {{ count($wearable['slots']) > 1 ? $slot->label() : 'Wear' }}
-                                                    </flux:button>
-                                                </form>
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                @empty
-                                    <p class="rounded-lg border border-dashed border-zinc-800 px-3 py-4 text-center text-xs text-zinc-600">No wearable gear in your pack. Bazaars at trade posts sell boots, tools and masks.</p>
-                                @endforelse
+                        <div x-show="tab === 'gear'" data-pda-lazy="gear" data-test="pda-panel-gear">
+                            <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
+                                <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
+                                Loading…
                             </div>
                         </div>
 
                         {{-- BAZAAR tab: buy and sell for scrip at a trade post --}}
-                        <div x-show="tab === 'bazaar'" class="space-y-4 p-4" data-work-live="bazaar">
-                            <div class="flex items-start justify-between gap-3">
-                                <div>
-                                    <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600">Bazaar</p>
-                                    <p class="mt-1 text-xs text-zinc-500">Sell goods for scrip and buy supplies. Each trade post keeps its own stock, and other survivors usually pay more than the bazaar does.</p>
-                                </div>
-                                <x-zone.scrip :amount="$bazaar['scrip']" class="shrink-0 rounded-sm border border-amber-400/40 px-2 py-1 text-sm text-amber-200" data-test="bazaar-scrip" />
+                        <div x-show="tab === 'bazaar'" data-pda-lazy="bazaar" data-test="pda-panel-bazaar">
+                            <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
+                                <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
+                                Loading…
                             </div>
-
-                            @if ($bazaar['restriction'])
-                                <p class="rounded-lg border border-amber-800/40 bg-amber-900/20 px-3 py-2 text-xs text-amber-400/90" data-test="bazaar-restriction">{{ $bazaar['restriction'] }}</p>
-                            @else
-                                <p class="text-[11px] text-zinc-500" data-test="bazaar-barter">
-                                    Your Barter skill: sales pay +{{ $bazaar['barter_sell_bonus_percent'] }}%, purchases cost -{{ $bazaar['barter_buy_discount_percent'] }}%. Selling a stack at once pays a little extra.
-                                </p>
-
-                                <div class="space-y-2">
-                                    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-600">Buy</p>
-                                    @foreach ($bazaar['stock'] as $offer)
-                                        <form
-                                            method="POST"
-                                            action="{{ route('bazaar.buy') }}"
-                                            x-data="{ quantity: 1, price: {{ $offer['price'] }}, scrip: {{ $bazaar['scrip'] }} }"
-                                            class="flex items-center gap-2.5 rounded-lg border border-zinc-800 bg-zinc-900/50 p-2"
-                                            data-quick-action
-                                        >
-                                            @csrf
-                                            <input type="hidden" name="item_id" value="{{ $offer['item']->id }}">
-                                            <x-zone.item-image :item="$offer['item']" class="size-11" />
-                                            <div class="min-w-0 flex-1">
-                                                <p class="truncate text-sm font-medium text-zinc-200">{{ $offer['item']->name }}</p>
-                                                <p class="truncate text-[11px] text-zinc-500">{{ implode(' · ', $offer['item']->equipEffects()) ?: collect(['Hunger -'.$offer['item']->hunger_restored => $offer['item']->hunger_restored, 'Health +'.$offer['item']->health_restored => $offer['item']->health_restored])->filter()->keys()->implode(' · ') }}</p>
-                                                <x-zone.scrip :amount="$offer['price']" class="text-[11px] text-amber-200" />
-                                            </div>
-                                            <input type="number" name="quantity" min="1" max="99" x-model.number="quantity" class="w-12 shrink-0 rounded-sm border border-zinc-700 bg-zinc-950 px-1.5 py-1 text-right font-mono text-xs text-zinc-200" aria-label="How many {{ $offer['item']->name }} to buy">
-                                            <flux:button type="submit" size="xs" variant="primary" x-bind:disabled="quantity < 1 || quantity * price > scrip" data-test="buy-{{ $offer['item']->key }}">Buy</flux:button>
-                                        </form>
-                                    @endforeach
-                                </div>
-
-                                <div class="space-y-2">
-                                    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-600">Sell</p>
-                                    @forelse ($bazaar['sellable'] as $goods)
-                                        <form
-                                            method="POST"
-                                            action="{{ route('bazaar.sell') }}"
-                                            x-data="{
-                                                quantity: 1,
-                                                get total() {
-                                                    const shop = @js($shop);
-                                                    const bulk = Math.min(shop.maxBulk, Math.max(0, this.quantity - 1) * shop.bulkTenths / 10);
-
-                                                    return Math.floor({{ $goods['item']->base_price }} * this.quantity * shop.sellRatio / 100 * (100 + shop.barterBonus + bulk) / 100);
-                                                },
-                                            }"
-                                            class="flex items-center gap-2.5 rounded-lg border border-zinc-800 bg-zinc-900/50 p-2"
-                                            data-quick-action
-                                        >
-                                            @csrf
-                                            <input type="hidden" name="item_id" value="{{ $goods['item']->id }}">
-                                            <x-zone.item-image :item="$goods['item']" :quantity="$goods['owned']" class="size-11" />
-                                            <div class="min-w-0 flex-1">
-                                                <p class="truncate text-sm font-medium text-zinc-200">{{ $goods['item']->name }}</p>
-                                                <p class="text-[11px] text-zinc-500">{{ $goods['unit_price'] }} each · you get <span class="font-mono text-amber-200" x-text="total">{{ $goods['unit_price'] }}</span> scrip</p>
-                                            </div>
-                                            <input type="number" name="quantity" min="1" max="{{ $goods['owned'] }}" x-model.number="quantity" class="w-12 shrink-0 rounded-sm border border-zinc-700 bg-zinc-950 px-1.5 py-1 text-right font-mono text-xs text-zinc-200" aria-label="How many {{ $goods['item']->name }} to sell">
-                                            <flux:button type="submit" size="xs" x-bind:disabled="quantity < 1 || quantity > {{ $goods['owned'] }}" data-test="sell-{{ $goods['item']->key }}">Sell</flux:button>
-                                        </form>
-                                    @empty
-                                        <p class="rounded-lg border border-dashed border-zinc-800 px-3 py-4 text-center text-xs text-zinc-600">Nothing in your pack the bazaar will buy. Quest items are never for sale.</p>
-                                    @endforelse
-                                </div>
-                            @endif
                         </div>
                         {{-- RADIO tab --}}
                         <div x-show="tab === 'radio'" class="h-full">
-                            <livewire:radio-chat />
+                            <livewire:radio-chat lazy />
                         </div>
 
                         {{-- TRADE tab --}}
                         <div x-show="tab === 'trade'" class="h-full">
-                            <livewire:trade-board />
+                            <livewire:trade-board lazy />
                         </div>
 
                         {{-- CONTRACTS / JOBS tab --}}
-                        <div x-show="tab === 'contracts'" class="space-y-4 p-4">
-                            {{-- Daily contracts --}}
-                            @if ($dailyContracts->isNotEmpty())
-                                <div class="space-y-2" data-test="daily-contracts">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600">Daily contracts</p>
-                                        <p class="font-mono text-[10px] uppercase tracking-wide {{ $contractStreak > 0 ? 'text-amber-400' : 'text-zinc-600' }}" data-test="contract-streak">
-                                            Streak {{ $contractStreak }} {{ Str::plural('day', $contractStreak) }}
-                                        </p>
-                                    </div>
-                                    @foreach ($dailyContracts as $contract)
-                                        <div @class([
-                                            'rounded-lg border p-3',
-                                            'border-emerald-700/50 bg-emerald-900/25' => $contract->isComplete(),
-                                            'border-zinc-800 bg-zinc-900/50' => ! $contract->isComplete(),
-                                        ]) data-test="daily-contract-{{ $contract->difficulty }}">
-                                            <div class="flex items-start justify-between gap-2">
-                                                <p class="text-sm text-zinc-200">{{ $contract->objective() }}</p>
-                                                <span class="shrink-0 rounded-full border border-zinc-700 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide {{ $contract->isComplete() ? 'text-emerald-400' : 'text-zinc-400' }}">
-                                                    {{ $contract->isComplete() ? 'Done' : Str::headline($contract->difficulty) }}
-                                                </span>
-                                            </div>
-                                            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $contract->target }}" aria-valuenow="{{ $contract->progress }}" aria-label="{{ $contract->objective() }}">
-                                                <div class="h-full rounded-full {{ $contract->isComplete() ? 'bg-emerald-400' : 'bg-sky-400' }}" style="width: {{ $contract->progressPercent() }}%"></div>
-                                            </div>
-                                            <p class="mt-1.5 flex justify-between font-mono text-[10px] text-zinc-500">
-                                                <span>{{ number_format($contract->progress) }} / {{ number_format($contract->target) }}</span>
-                                                <span>+{{ $contract->reward_scrip }} scrip · +{{ $contract->reward_xp }} {{ $contract->skill?->display_name }} XP</span>
-                                            </p>
-                                        </div>
-                                    @endforeach
-                                    <p class="font-mono text-[10px] text-zinc-600">New contracts at midnight (UK time). Finish all three for a streak bonus: +{{ config('contracts.streak_bonus_scrip_per_day') }} scrip per streak day, up to {{ config('contracts.streak_cap_days') }}.</p>
-                                </div>
-                            @endif
-
-                            <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600">Jobs</p>
-
-                            {{-- Active quests --}}
-                            @if (count($jobs['active']) > 0)
-                                <div class="space-y-2">
-                                    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-600/70">Active</p>
-                                    @foreach ($jobs['active'] as $entry)
-                                        @php
-                                            $isRepeatable = $entry['quest']->is_repeatable;
-                                            $isStory = $entry['quest']->quest_type === 'story';
-                                            $stepCount = $entry['quest']->steps->count();
-                                        @endphp
-                                        <div class="rounded-lg border border-emerald-800/40 bg-emerald-900/20 p-3">
-                                            <div class="flex items-start justify-between gap-2">
-                                                <p class="text-sm font-medium text-zinc-200">{{ $entry['quest']->name }}</p>
-                                                <div class="flex shrink-0 items-center gap-1">
-                                                    @if ($isStory)
-                                                        <span class="rounded-full border border-amber-700/50 bg-amber-900/40 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-amber-400">Story</span>
-                                                    @elseif ($isRepeatable)
-                                                        <span class="rounded-full border border-sky-700/50 bg-sky-900/40 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-sky-400">Run #{{ $entry['userQuest']->completion_count + 1 }}</span>
-                                                    @endif
-                                                    <span class="rounded-full border border-emerald-700/50 bg-emerald-900/60 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-emerald-400">Active</span>
-                                                </div>
-                                            </div>
-                                            @if ($entry['current_step'] !== null)
-                                                <p class="mt-1.5 text-xs text-zinc-500">
-                                                    @if ($stepCount > 2)
-                                                        <span class="font-mono text-[10px] text-zinc-600">Step {{ $entry['userQuest']->current_step_index + 1 }}/{{ $stepCount }} ·</span>
-                                                    @endif
-                                                    Objective: <span class="text-zinc-400">{{ $entry['current_step']->action_label }}</span>@if ($entry['current_step']->city) in <span class="text-zinc-400">{{ $entry['current_step']->city->city }}</span>@endif
-                                                </p>
-                                                @if ($entry['action_progress'] !== null)
-                                                    <p class="mt-1 text-xs text-zinc-600">
-                                                        Task: <span class="text-sky-400/80">{{ $entry['action_progress']['action']?->label }} {{ $entry['action_progress']['progress'] }}/{{ $entry['action_progress']['count'] }}</span>
-                                                    </p>
-                                                @endif
-                                                @if (count($entry['requirements']) > 0)
-                                                    <p class="mt-1 text-xs text-zinc-600">
-                                                        Requires: <span class="text-amber-500/80">{{ collect($entry['requirements'])->map(fn ($requirement) => $requirement['item']?->name.' ×'.$requirement['quantity'])->implode(', ') }}</span>
-                                                    </p>
-                                                @endif
-                                            @endif
-                                            @if (count($entry['userQuest']->notes ?? []) > 0)
-                                                <div class="mt-2 space-y-1 border-t border-zinc-800 pt-2">
-                                                    @foreach ($entry['userQuest']->notes as $note)
-                                                        <p class="font-mono text-[10px] italic leading-relaxed text-zinc-500">"{{ $note }}"</p>
-                                                    @endforeach
-                                                </div>
-                                            @endif
-                                        </div>
-                                    @endforeach
-                                </div>
-                            @endif
-
-                            {{-- Available quests --}}
-                            @if (count($jobs['available']) > 0)
-                                <div class="space-y-2">
-                                    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-600">Available</p>
-                                    @foreach ($jobs['available'] as $item)
-                                        @php $quest = $item['quest']; @endphp
-                                        <div class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-                                            <div class="flex items-start justify-between gap-2">
-                                                <p class="text-sm font-medium text-zinc-300">{{ $quest->name }}</p>
-                                                <div class="flex shrink-0 items-center gap-1">
-                                                    @if ($item['type'] === 'story')
-                                                        <span class="rounded-full border border-amber-700/50 bg-amber-900/40 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-amber-500">Story</span>
-                                                    @elseif ($item['type'] === 'repeatable_job')
-                                                        <span class="rounded-full border border-sky-700/50 bg-sky-900/40 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-sky-400">Run #{{ $item['completion_count'] + 1 }}</span>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                            <p class="mt-0.5 text-xs text-zinc-600">{{ $quest->description }}</p>
-                                            @if ($quest->rewardSkill || $quest->rewardItem)
-                                                <p class="mt-1.5 text-xs text-zinc-700">
-                                                    Reward:
-                                                    @if ($quest->rewardSkill && $quest->reward_xp_amount)
-                                                        <span class="text-emerald-600/70">+{{ number_format($quest->reward_xp_amount) }} {{ $quest->rewardSkill->display_name }} XP</span>
-                                                    @endif
-                                                    @if ($quest->rewardItem)
-                                                        <span class="text-emerald-600/70">+{{ $quest->reward_item_quantity }}× {{ $quest->rewardItem->name }}</span>
-                                                    @endif
-                                                </p>
-                                            @endif
-                                            <form method="POST" action="{{ route('quest.accept', $quest) }}" class="mt-2">
-                                                @csrf
-                                                <flux:button type="submit" variant="primary" size="sm" class="w-full">
-                                                    @if ($item['type'] === 'story')
-                                                        Start quest
-                                                    @elseif ($item['type'] === 'repeatable_job')
-                                                        Start run #{{ $item['completion_count'] + 1 }}
-                                                    @else
-                                                        Accept job
-                                                    @endif
-                                                </flux:button>
-                                            </form>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            @endif
-
-                            {{-- Completed quests --}}
-                            @if (count($jobs['completed']) > 0)
-                                <div class="space-y-2">
-                                    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-700">Completed</p>
-                                    @foreach ($jobs['completed'] as $userQuest)
-                                        <div class="rounded-lg border border-zinc-800/50 bg-zinc-900/30 px-3 py-2 opacity-60">
-                                            <div class="flex items-center justify-between gap-2">
-                                                <p class="text-xs font-medium text-zinc-400">{{ $userQuest->quest->name }}</p>
-                                                <div class="flex items-center gap-1">
-                                                    @if ($userQuest->quest->quest_type === 'story')
-                                                        <span class="shrink-0 rounded-full bg-amber-900/30 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-amber-700">Story</span>
-                                                    @endif
-                                                    <span class="shrink-0 rounded-full bg-zinc-800 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-zinc-500">Done</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            @endif
-
-                            {{-- Empty state --}}
-                            @if (count($jobs['active']) === 0 && count($jobs['available']) === 0 && count($jobs['completed']) === 0)
-                                <div class="flex flex-col items-center justify-center py-10 text-center">
-                                    <p class="font-mono text-xs text-zinc-600">No jobs available right now.</p>
-                                </div>
-                            @endif
+                        <div x-show="tab === 'contracts'" data-pda-lazy="contracts" data-test="pda-panel-contracts">
+                            <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
+                                <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
+                                Loading…
+                            </div>
                         </div>
 
                         {{-- ACHIEVEMENTS tab: unlocked feats with their dates, locked ones with what they need, hidden ones as ??? --}}
-                        <div x-show="tab === 'achievements'" class="space-y-4 p-4" data-test="pda-achievements">
-                            <div class="flex items-baseline justify-between gap-3">
-                                <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600">Achievements</p>
-                                <p class="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                                    <span class="text-sm font-semibold text-amber-300">{{ $achievements->whereNotNull('unlocked_at')->count() }}</span> / {{ $achievements->count() }}
-                                </p>
+                        <div x-show="tab === 'achievements'" data-pda-lazy="achievements" data-test="pda-panel-achievements">
+                            <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
+                                <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
+                                Loading…
                             </div>
-                            @foreach ($achievements->groupBy('category') as $category => $entries)
-                                <div class="space-y-1.5">
-                                    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-700">{{ \App\Models\Achievement::CATEGORIES[$category] ?? Str::headline($category) }}</p>
-                                    @foreach ($entries as $entry)
-                                        @php($isUnlocked = $entry['unlocked_at'] !== null)
-                                        @php($isSecret = ! $isUnlocked && $entry['is_hidden'])
-                                        <div @class([
-                                            'flex items-start gap-3 rounded-md border p-2.5',
-                                            'border-amber-500/40 bg-amber-950/30' => $isUnlocked,
-                                            'border-zinc-800 bg-zinc-900/40 opacity-70' => ! $isUnlocked,
-                                        ]) data-test="achievement-{{ $entry['key'] }}" data-unlocked="{{ $isUnlocked ? 'true' : 'false' }}">
-                                            <span @class(['mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border text-[11px]', 'border-amber-400/70 text-amber-300' => $isUnlocked, 'border-zinc-700 text-zinc-600' => ! $isUnlocked]) aria-hidden="true">{{ $isUnlocked ? '★' : '·' }}</span>
-                                            <div class="min-w-0 flex-1">
-                                                <p @class(['text-sm font-medium', 'text-zinc-100' => $isUnlocked, 'text-zinc-400' => ! $isUnlocked])>{{ $isSecret ? '???' : $entry['name'] }}</p>
-                                                <p class="text-xs text-zinc-500">{{ $isSecret ? 'A hidden achievement. Keep exploring the Zone.' : $entry['description'] }}</p>
-                                                @if (! $isSecret && $entry['title'])
-                                                    <p class="mt-0.5 font-mono text-[10px] text-amber-300/80">Title: {{ $entry['title'] }}</p>
-                                                @endif
-                                            </div>
-                                            @if ($isUnlocked)
-                                                <time class="shrink-0 font-mono text-[10px] text-zinc-500" datetime="{{ $entry['unlocked_at']->toIso8601String() }}">{{ $entry['unlocked_at']->format('d M') }}</time>
-                                            @endif
-                                        </div>
-                                    @endforeach
-                                </div>
-                            @endforeach
-                            <p class="text-[11px] text-zinc-600">Pick a title you've earned in <a href="{{ route('profile.edit') }}" class="underline hover:text-zinc-400">your profile settings</a> to show it beside your name on the radio and high scores.</p>
                         </div>
 
                         {{-- PREMIUM (cosmetics) tab --}}
-                        <div x-show="tab === 'premium'" class="space-y-4 p-4">
-                            <div class="flex items-center justify-between">
-                                <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600">Cosmetics</p>
-                                <span class="rounded border px-2 py-0.5 font-mono text-[10px] {{ $player->hasPremiumEntitlement() ? 'border-emerald-800/50 bg-emerald-900/40 text-emerald-400' : 'border-zinc-800 bg-zinc-900 text-zinc-600' }}">
-                                    {{ $player->hasPremiumEntitlement() ? 'PREMIUM' : 'LOCKED' }}
-                                </span>
+                        <div x-show="tab === 'premium'" data-pda-lazy="premium" data-test="pda-panel-premium">
+                            <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
+                                <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
+                                Loading…
                             </div>
-                            <p class="text-xs text-zinc-600">Pure style upgrades. No stat boosts, no yield bonuses, no combat modifiers.</p>
-
-                            @foreach ($cosmetics as $type => $options)
-                                <div class="space-y-2">
-                                    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-700">{{ Str::headline($type) }}</p>
-                                    @foreach ($options as $cosmetic)
-                                        <form method="POST" action="{{ route('cosmetics.store') }}" class="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2.5 transition-colors hover:border-zinc-700">
-                                            @csrf
-                                            <input type="hidden" name="premium_cosmetic_id" value="{{ $cosmetic->id }}">
-                                            <div class="min-w-0">
-                                                <p class="truncate text-sm font-medium text-zinc-200">{{ $cosmetic->name }}</p>
-                                                <p class="mt-0.5 text-xs text-zinc-600">{{ $cosmetic->gameplay_bonus }}</p>
-                                            </div>
-                                            <flux:button type="submit" size="sm" variant="ghost" :disabled="! $player->hasPremiumEntitlement()" class="ml-2 shrink-0">
-                                                Equip
-                                            </flux:button>
-                                        </form>
-                                    @endforeach
-                                </div>
-                            @endforeach
                         </div>
 
                         {{-- ADMIN tab (moderators + admins only) --}}

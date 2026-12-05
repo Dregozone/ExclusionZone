@@ -9,7 +9,7 @@ test('each skill row shows its level, xp out of the next level and xp left', fun
     $cooking = Skill::query()->where('key', 'cooking')->firstOrFail();
     $user->skills()->where('skill_id', $cooking->id)->update(['level' => 2, 'xp' => 40]);
 
-    $response = $this->actingAs($user)->get(route('dashboard'));
+    $response = $this->actingAs($user)->get(route('pda-tabs.show', 'skills'));
 
     $response->assertOk()
         ->assertSeeInOrder([
@@ -29,7 +29,7 @@ test('the skill tracker totals the levels of every skill', function () {
     $user = User::factory()->create();
     $user->skills()->update(['level' => 3]);
 
-    $response = $this->actingAs($user)->get(route('dashboard'));
+    $response = $this->actingAs($user)->get(route('pda-tabs.show', 'skills'));
 
     $response->assertOk()
         ->assertSeeInOrder(['data-test="skills-total-level"', '39'], false);

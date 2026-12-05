@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Game\BuildCityMenuData;
 use App\Actions\Game\TrackPdaAlerts;
 use App\Http\Controllers\AdminRoleController;
 use App\Http\Controllers\DashboardController;
@@ -7,7 +8,9 @@ use App\Http\Controllers\GameActionController;
 use App\Http\Controllers\ManualController;
 use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\PdaAlertController;
+use App\Http\Controllers\PdaTabController;
 use App\Http\Controllers\QuestController;
+use App\Livewire\Admin\BalanceDashboard;
 use App\Livewire\Admin\ChangeUserRole;
 use App\Livewire\Admin\GiveItem;
 use App\Livewire\Admin\GiveSkillExperience;
@@ -59,13 +62,17 @@ Route::middleware(['auth'])->group(function () {
     Route::post('dashboard/medical', [GameActionController::class, 'useMedicalItem'])->name('medical.use');
     Route::post('dashboard/gear/equip', [GameActionController::class, 'equip'])->name('gear.equip');
     Route::post('dashboard/gear/unequip', [GameActionController::class, 'unequip'])->name('gear.unequip');
+    Route::post('dashboard/gear/repair', [GameActionController::class, 'repairGear'])->name('gear.repair');
     Route::post('dashboard/bazaar/sell', [GameActionController::class, 'sellToBazaar'])->name('bazaar.sell');
     Route::post('dashboard/bazaar/buy', [GameActionController::class, 'buyFromBazaar'])->name('bazaar.buy');
     Route::get('dashboard/pda-alerts', [PdaAlertController::class, 'index'])->name('pda-alerts.index');
+    Route::get('dashboard/pda/{tab}', [PdaTabController::class, 'show'])->whereIn('tab', BuildCityMenuData::LAZY_PDA_TABS)->name('pda-tabs.show');
     Route::post('dashboard/pda-alerts/{tab}/seen', [PdaAlertController::class, 'markSeen'])->whereIn('tab', TrackPdaAlerts::TABS)->name('pda-alerts.seen');
     Route::post('dashboard/death-report/dismiss', [GameActionController::class, 'dismissDeathReport'])->name('death-report.dismiss');
     Route::post('dashboard/work/complete', [GameActionController::class, 'completeWork'])->name('work.complete');
     Route::post('dashboard/work/cancel', [GameActionController::class, 'cancelWork'])->name('work.cancel');
+    Route::post('dashboard/work/queue', [GameActionController::class, 'queueNextAction'])->name('work.queue');
+    Route::post('dashboard/work/queue/clear', [GameActionController::class, 'clearQueuedAction'])->name('work.queue.clear');
     Route::post('dashboard/first-day/skip', [GameActionController::class, 'skipFirstDay'])->name('first-day.skip');
     Route::post('dashboard/hooks/{feature}', [GameActionController::class, 'visitHook'])->name('feature-hook.store');
     Route::post('dashboard/cosmetics', [GameActionController::class, 'equipCosmetic'])->name('cosmetics.store');
@@ -91,6 +98,7 @@ Route::middleware(['auth'])->group(function () {
         Route::livewire('admin/travel-routes', ManageTravelRoutes::class)->name('admin.travel-routes');
         Route::livewire('admin/trouble-types', ManageTroubleTypes::class)->name('admin.trouble-types');
         Route::livewire('admin/feedback', ManageFeedback::class)->name('admin.feedback');
+        Route::livewire('admin/balance', BalanceDashboard::class)->name('admin.balance');
         Route::post('dashboard/admin/roles', [AdminRoleController::class, 'update'])->name('admin.roles.update');
     });
 });

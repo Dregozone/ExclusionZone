@@ -65,6 +65,9 @@
                                     @if ($row['health'] > 0)
                                         <span class="rounded-sm border border-emerald-500/40 px-2 py-0.5 text-xs text-emerald-300">+{{ $row['health'] }} health</span>
                                     @endif
+                                    @if ($row['rare_drop'])
+                                        <span class="flex items-center gap-1 text-[11px] text-fuchsia-300" data-test="manual-rare-drop">Rare: <x-manual.item :item="$row['rare_drop']['item']" :key="$row['rare_drop']['key']" /> {{ $row['rare_drop']['chance_percent'] }}%</span>
+                                    @endif
                                     @if (! $row['output'] && $row['health'] === 0)
                                         <span class="text-xs text-zinc-500">XP only</span>
                                     @endif
@@ -126,6 +129,9 @@
                         <span class="rounded-sm border border-emerald-500/40 px-2 py-0.5 text-xs text-emerald-300">+{{ $row['health'] }} health</span>
                     @endif
                 </div>
+                @if ($row['rare_drop'])
+                    <p class="mt-2 flex items-center gap-1 text-xs text-fuchsia-300">Rare: <x-manual.item :item="$row['rare_drop']['item']" :key="$row['rare_drop']['key']" /> {{ $row['rare_drop']['chance_percent'] }}%</p>
+                @endif
                 @foreach ($row['enemies'] as $enemy)
                     <p class="mt-2 text-xs text-orange-300">Fight: {{ $enemy->name }} · {{ $enemy->health }} HP</p>
                 @endforeach

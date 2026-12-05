@@ -26,9 +26,57 @@ use Illuminate\Support\Collection;
 class BuildCityMenuData
 {
     /**
+     * PDA tabs that are built only when the survivor first opens them, so the city menu stays small.
+     */
+    public const LAZY_PDA_TABS = ['skills', 'pack', 'gear', 'bazaar', 'contracts', 'achievements', 'premium'];
+
+    /**
      * @return array<string, mixed>
      */
     public function __invoke(User $user): array
+    {
+        $this->loadSurvivor($user);
+
+        return $this->cityMenu($user);
+    }
+
+    /**
+     * The data one lazily loaded PDA tab needs.
+     *
+     * @return array<string, mixed>
+     */
+    public function pdaTab(User $user, string $tab): array
+    {
+        $this->loadSurvivor($user);
+
+        return [
+            'player' => $user,
+            ...match ($tab) {
+                'skills' => ['skills' => $user->skills->sortBy(fn ($skill) => $skill->skill?->display_name)->values()],
+                'pack' => ['inventory' => $user->inventoryItems->filter(fn (InventoryItem $inventoryItem): bool => $inventoryItem->item !== null && $inventoryItem->quantity > 0)->sortBy(fn ($item) => $item->item?->name)->values()],
+                'gear' => ['gear' => $this->gearFor($user)],
+                'bazaar' => ['bazaar' => $this->bazaarFor($user)],
+                'contracts' => [
+                    'jobs' => $this->jobsDataFor($user),
+                    'dailyContracts' => app(TrackDailyContracts::class)->forToday($user),
+                    'contractStreak' => app(TrackDailyContracts::class)->streakFor($user),
+                ],
+                'achievements' => ['achievements' => $this->achievementsFor($user)],
+                'premium' => [
+                    'cosmetics' => PremiumCosmetic::query()
+                        ->orderBy('cosmetic_type')
+                        ->orderBy('name')
+                        ->get()
+                        ->mapToGroups(fn (PremiumCosmetic $cosmetic): array => [$cosmetic->cosmetic_type => $cosmetic]),
+                ],
+            },
+        ];
+    }
+
+    /**
+     * Load everything about the survivor the city menu and PDA read, in one go.
+     */
+    private function loadSurvivor(User $user): void
     {
         $user->load([
             'role.tasks',
@@ -53,7 +101,13 @@ class BuildCityMenuData
             'troubleEncounter.troubleType.skill',
             'troubleEncounter.originCity',
         ]);
+    }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function cityMenu(User $user): array
+    {
         $location = $user->location;
         $city = $location?->city?->loadMissing('country');
         $activeWork = $user->activeWork;
@@ -66,16 +120,26 @@ class BuildCityMenuData
                 ->whereBelongsTo($city)
                 ->orderBy('label')
                 ->get();
-        $rewardItemNames = Item::query()
-            ->whereIn('key', $cityActions->map(fn (CityAction $action): ?string => data_get($action->reward_profile, 'item_key'))->filter()->unique())
-            ->pluck('name', 'key');
+        // One query for every item the actions here reward or use up, instead of one per action.
+        $actionItemsByKey = Item::query()
+            ->whereIn('key', $cityActions
+                ->flatMap(fn (CityAction $action): array => [
+                    data_get($action->reward_profile, 'item_key'),
+                    ...array_column($action->required_items ?? [], 'item_key'),
+                ])
+                ->filter()
+                ->unique()
+                ->values())
+            ->get()
+            ->keyBy('key');
+        $rewardItemNames = $actionItemsByKey->map(fn (Item $item): string => $item->name);
+        $ownedByItemId = $user->inventoryItems->mapWithKeys(fn (InventoryItem $inventoryItem): array => [$inventoryItem->item_id => (int) $inventoryItem->quantity]);
         $fightEnemy = app(FightEnemy::class);
         $enemiesBySkill = $city === null
             ? collect()
             : Enemy::query()->whereBelongsTo($city)->orderBy('name')->get()->groupBy('skill_key')->map(
-                fn (Collection $enemies): array => $enemies
-                    ->map(fn (Enemy $enemy): array => ['name' => $enemy->name, ...$fightEnemy->odds($user, $enemy)])
-                    ->all(),
+                fn (Collection $enemies): Collection => $enemies
+                    ->map(fn (Enemy $enemy): array => ['name' => $enemy->name, 'level' => $enemy->level, ...$fightEnemy->odds($user, $enemy)]),
             );
 
         return [
@@ -91,9 +155,9 @@ class BuildCityMenuData
             'first_day' => app(GuideFirstDay::class)->currentStep($user),
             'trouble' => $this->troubleDataFor($user),
             'recovery' => $this->recoveryFor($user),
-            'actions' => $cityActions->map(function (CityAction $action) use ($user, $cityActionRestriction, $enemiesBySkill, $rewardItemNames): array {
+            'actions' => $cityActions->map(function (CityAction $action) use ($user, $cityActionRestriction, $enemiesBySkill, $rewardItemNames, $actionItemsByKey, $ownedByItemId): array {
                 $performCityAction = new PerformCityAction;
-                $requiredItems = $performCityAction->requiredItemsFor($user, $action);
+                $requiredItems = $performCityAction->requiredItemsFor($user, $action, $actionItemsByKey, $ownedByItemId);
                 $missingItems = array_values(array_filter($requiredItems, fn (array $requiredItem): bool => $requiredItem['owned'] < $requiredItem['quantity']));
                 $requiredGear = $performCityAction->requiredGearFor($user, $action);
                 $missingGear = $performCityAction->missingGearFor($user, $action);
@@ -117,34 +181,26 @@ class BuildCityMenuData
                     'has_required_items' => $missingItems === [],
                     'required_gear' => $requiredGear,
                     'reward_item_name' => $rewardItemNames->get(data_get($action->reward_profile, 'item_key')),
-                    'enemies' => $enemiesBySkill->get($action->skill_key, []),
+                    'enemies' => collect($enemiesBySkill->get($action->skill_key, []))
+                        ->filter(fn (array $enemy): bool => $enemy['level'] <= max(1, $action->min_level) && $enemy['level'] >= $action->min_level - Enemy::LEVEL_BAND)
+                        ->values()
+                        ->all(),
                     'gear_speed_percent' => $user->equipmentBonusPercent('work_speed', $action->skill_key),
                     'available' => $unavailableReason === null,
                     'unavailable_label' => $unavailableLabel,
                     'unavailable_reason' => $unavailableReason,
                 ];
             }),
-            'skills' => $user->skills->sortBy(fn ($skill) => $skill->skill?->display_name)->values(),
-            'inventory' => $user->inventoryItems->filter(fn (InventoryItem $inventoryItem): bool => $inventoryItem->item !== null && $inventoryItem->quantity > 0)->sortBy(fn ($item) => $item->item?->name)->values(),
-            'gear' => $this->gearFor($user),
-            'bazaar' => $this->bazaarFor($user),
+            'scrip' => (int) $user->scrip,
             'alerts' => (new TrackPdaAlerts)->counts($user),
             'condition' => $this->conditionFor($user),
             'brain_scorcher' => $this->brainScorcherDataFor($user, $city, $canPerformCityActions),
             'library' => $this->libraryDataFor($user, $city, $canPerformCityActions),
             'quest_step_actions' => $this->questStepActionsFor($user, $city),
-            'jobs' => $this->jobsDataFor($user),
-            'daily_contracts' => app(TrackDailyContracts::class)->forToday($user),
-            'contract_streak' => app(TrackDailyContracts::class)->streakFor($user),
-            'cosmetics' => PremiumCosmetic::query()
-                ->orderBy('cosmetic_type')
-                ->orderBy('name')
-                ->get()
-                ->mapToGroups(fn (PremiumCosmetic $cosmetic): array => [$cosmetic->cosmetic_type => $cosmetic]),
-            'achievements' => $this->achievementsFor($user),
             'loadout' => $user->cosmeticLoadout,
             'weather' => $city?->weather,
             'local_event' => $this->localEventFor($city?->weather, $city?->trouble_chance_pct),
+            'survivors_here' => app(FindSurvivorsHere::class)($user, $city),
             'hooks' => collect([
                 ['key' => 'chat_send', 'route' => 'chat', 'label' => 'Open radio chat', 'description' => 'Check survivor chatter and faction rumors.'],
                 ['key' => 'trade_create', 'route' => 'trade', 'label' => 'Review trade board', 'description' => 'Price out scavenged loot and swap supplies.'],
@@ -176,17 +232,32 @@ class BuildCityMenuData
     /**
      * What the survivor wears in each slot, the wearable gear in their pack, and what it all adds up to.
      *
-     * @return array{slots: list<array{slot: EquipSlot, item: ?Item}>, wearables: list<array{item: Item, owned: int, slots: list<EquipSlot>}>, effects: list<string>}
+     * @return array{slots: list<array{slot: EquipSlot, item: ?Item, durability: ?int}>, repairs: list<array{item: Item, durability: int, cost: int}>, repair_restriction: ?string, wearables: list<array{item: Item, owned: int, slots: list<EquipSlot>}>, effects: list<string>}
      */
     private function gearFor(User $user): array
     {
         $worn = $user->equipment->keyBy(fn (UserEquipment $equipment): string => $equipment->slot->value);
 
+        $maintainGear = app(MaintainGear::class);
+        $repairRestriction = app(TradeAtBazaar::class)->restriction($user);
+
         return [
             'slots' => array_map(fn (EquipSlot $slot): array => [
                 'slot' => $slot,
                 'item' => $worn->get($slot->value)?->item,
+                'durability' => ($item = $worn->get($slot->value)?->item) === null ? null : $user->durabilityOf($item),
             ], EquipSlot::cases()),
+            'repairs' => $user->gearConditions()->with('item')->where('durability', '<', 100)->get()
+                ->filter(fn ($condition): bool => $condition->item !== null)
+                ->map(fn ($condition): array => [
+                    'item' => $condition->item,
+                    'durability' => $condition->durability,
+                    'cost' => $maintainGear->repairCost($user, $condition->item),
+                ])
+                ->sortBy('durability')
+                ->values()
+                ->all(),
+            'repair_restriction' => $repairRestriction,
             'wearables' => $user->inventoryItems
                 ->filter(fn (InventoryItem $inventoryItem): bool => $inventoryItem->item?->isWearable() === true && $inventoryItem->quantity > 0)
                 ->sortBy(fn (InventoryItem $inventoryItem): string => $inventoryItem->item->name)
@@ -229,7 +300,7 @@ class BuildCityMenuData
             'scrip' => (int) $user->scrip,
             'barter_sell_bonus_percent' => $tradeAtBazaar->barterSellBonusPercent($user),
             'barter_buy_discount_percent' => $tradeAtBazaar->barterBuyDiscountPercent($user),
-            'stock' => $restriction !== null ? [] : $tradeAtBazaar->stock($user->location?->city)
+            'stock' => $restriction !== null ? [] : $tradeAtBazaar->stock($user->location?->city)->load('bonusSkill')
                 ->map(fn (Item $item): array => ['item' => $item, 'price' => $tradeAtBazaar->buyPrice($user, $item)])
                 ->all(),
             'sellable' => $restriction !== null ? [] : $user->inventoryItems
@@ -496,6 +567,19 @@ class BuildCityMenuData
             'from_city' => $activeWork->originCity?->city,
             'to_city' => $activeWork->destinationCity?->city,
             'route_stops' => $this->queuedStopNamesFor($activeWork),
+            'queued_action' => $activeWork->nextCityAction === null ? null : [
+                'id' => $activeWork->nextCityAction->id,
+                'label' => $activeWork->nextCityAction->label,
+            ],
+            'can_queue' => ($activeWork->isCityAction() || $activeWork->isTravel()) && ! $activeWork->is_retreat,
+            'queueable_actions' => $activeWork->isTravel() && ! $activeWork->is_retreat
+                ? CityAction::query()
+                    ->where('city_id', app(QueueNextAction::class)->cityTheQueueStartsIn($activeWork))
+                    ->orderBy('label')
+                    ->get(['id', 'label'])
+                    ->map(fn (CityAction $action): array => ['id' => $action->id, 'label' => $action->label])
+                    ->all()
+                : [],
             'enemy' => $activeWork->enemy === null ? null : [
                 'name' => $activeWork->enemy->name,
                 'description' => $activeWork->enemy->description,
@@ -578,10 +662,8 @@ class BuildCityMenuData
     {
         $requirements = (new InteractWithQuestStep)->resolveRequirements($userQuest, $step, $userQuest->current_step_index);
 
-        $items = Item::query()
-            ->whereIn('id', array_column($requirements, 'required_item_id'))
-            ->get()
-            ->keyBy('id');
+        $itemIds = array_filter(array_column($requirements, 'required_item_id'));
+        $items = $itemIds === [] ? collect() : Item::query()->whereIn('id', $itemIds)->get()->keyBy('id');
 
         return array_map(fn (array $requirement): array => [
             'item' => $items->get($requirement['required_item_id']),

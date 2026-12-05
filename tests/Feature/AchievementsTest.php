@@ -112,6 +112,10 @@ test('the city menu toasts each new achievement once and the PDA lists locked, u
         ->assertSee('Achievement unlocked')
         ->assertSee('Journeyman')
         ->assertSee('data-test="pda-tab-achievements"', false)
+        ->assertSee('data-test="pda-panel-achievements"', false);
+
+    $this->get(route('pda-tabs.show', 'achievements'))
+        ->assertOk()
         ->assertSee('data-test="achievement-skill_level_10" data-unlocked="true"', false)
         ->assertSee('data-test="achievement-skill_level_25" data-unlocked="false"', false)
         ->assertSee('Reach level 25 in any skill.')

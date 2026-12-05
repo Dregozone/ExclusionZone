@@ -85,6 +85,7 @@ class TrackPdaAlerts
     {
         return RadioMessage::query()
             ->visible()
+            ->audibleIn($user->location?->city_id)
             ->where('user_id', '!=', $user->id)
             ->when($user->radio_seen_message_id !== null, fn (Builder $query) => $query->where('id', '>', $user->radio_seen_message_id))
             ->latest('id')

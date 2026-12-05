@@ -28,7 +28,9 @@ class FightEnemy
     ) {}
 
     /**
-     * A random enemy waiting in the action's city that tests the action's skill, or null when the action is not a fight.
+     * A random enemy waiting in the action's city that tests the action's skill, or null when the action
+     * is not a fight. Only enemies up to the action's minimum level, and no more than Enemy::LEVEL_BAND
+     * below it, turn up, so beginners never meet late-game enemies and veterans aren't stuck with easy ones.
      */
     public function chooseEnemy(CityAction $action): ?Enemy
     {
@@ -39,6 +41,7 @@ class FightEnemy
         return Enemy::query()
             ->where('city_id', $action->city_id)
             ->where('skill_key', $action->skill_key)
+            ->whereBetween('level', [max(1, $action->min_level - Enemy::LEVEL_BAND), max(1, $action->min_level)])
             ->inRandomOrder()
             ->first();
     }

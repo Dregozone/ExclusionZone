@@ -159,9 +159,14 @@ test('the radio log requires radio access', function () {
 });
 
 test('the dashboard pda hosts the radio and links to the log', function () {
-    $this->actingAs(User::factory()->create())
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSeeLivewire(RadioChat::class)
+        ->assertSeeLivewire(RadioChat::class);
+
+    Livewire::actingAs($user)
+        ->test(RadioChat::class)
         ->assertSee(route('radio.history'));
 });
