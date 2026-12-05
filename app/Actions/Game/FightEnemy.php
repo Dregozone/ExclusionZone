@@ -93,6 +93,7 @@ class FightEnemy
             $levelsGained = $this->performCityAction->applyExperience($skillProgress, $enemy->xp_reward);
             $user->load('skills.skill');
             $spoils = collect(["+{$enemy->xp_reward} XP", ...$this->grantLoot($user, $enemy)]);
+            app(AwardAchievement::class)->check($user, 'enemy_killed', ['enemy_key' => $enemy->key]);
 
             if ($levelsGained > 0) {
                 $spoils->push("{$levelsGained} level gained");

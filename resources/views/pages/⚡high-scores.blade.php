@@ -220,6 +220,9 @@ new #[Title('Player High Scores')] class extends Component
                             <flux:table.cell><span class="font-mono tabular-nums">#{{ ($rows->currentPage() - 1) * $rows->perPage() + $loop->iteration }}</span></flux:table.cell>
                             <flux:table.cell>
                                 <a href="{{ route('survivors.show', $row->user_id) }}" class="font-medium hover:underline" wire:navigate>{{ $row->name }}</a>
+                                @if ($row->display_title)
+                                    <span class="ml-1 text-xs text-amber-300/90" data-test="high-score-title">{{ $row->display_title }}</span>
+                                @endif
                                 @if ($isMe)
                                     <span class="ml-1 font-mono text-[10px] uppercase text-ez-signal">You</span>
                                 @endif

@@ -7,7 +7,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
- * The heavier PDA tabs (skills, pack, gear, bazaar, jobs and cosmetics) are fetched from here the
+ * The heavier PDA tabs (skills, pack, gear, bazaar, jobs, achievements and cosmetics) are fetched from here the
  * first time the survivor opens them, so the city menu itself stays small on a phone.
  */
 class PdaTabController extends Controller

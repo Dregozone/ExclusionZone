@@ -103,6 +103,7 @@ class InteractWithQuestStep
                 }
 
                 $rewardSummary = $this->grantReward($user, $step->quest);
+                app(AwardAchievement::class)->check($user, 'quest_completed', ['quest_name' => $step->quest->name]);
 
                 return [
                     'completed' => true,

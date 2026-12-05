@@ -21,6 +21,12 @@ class MeetTroubleOnArrival
     {
         $isFirstVisit = CityVisit::query()->firstOrCreate(['user_id' => $user->id, 'city_id' => $city->id])->wasRecentlyCreated;
 
+        if ($isFirstVisit) {
+            $awardAchievement = app(AwardAchievement::class);
+            $awardAchievement->check($user, 'continent_visited');
+            $awardAchievement->check($user, 'all_cities_visited');
+        }
+
         if (! config('trouble.enabled') || $leg->is_retreat || $user->isHeldByTrouble()) {
             return null;
         }
