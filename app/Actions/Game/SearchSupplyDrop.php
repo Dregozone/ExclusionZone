@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\WorldEvent;
 use App\Models\WorldEventClaim;
+use App\ScripSource;
 use App\WorldEventType;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -56,7 +57,7 @@ class SearchSupplyDrop
                 $scrip = (int) data_get($event->modifiers, 'scrip', 0);
 
                 if ($scrip > 0) {
-                    $user->increment('scrip', $scrip);
+                    app(RecordScripChange::class)($user, $scrip, ScripSource::SupplyDrop);
                     $found[] = "{$scrip} scrip";
                 }
 

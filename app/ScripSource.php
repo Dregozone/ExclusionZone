@@ -20,6 +20,7 @@ enum ScripSource: string
     case MarketProceeds = 'market_proceeds';
     case AdminAdjustment = 'admin_adjustment';
     case StartingScrip = 'starting_scrip';
+    case SupplyDrop = 'supply_drop';
     case OpeningBalance = 'opening_balance';
 
     public function label(): string
@@ -37,6 +38,7 @@ enum ScripSource: string
             self::MarketProceeds => 'Market proceeds',
             self::AdminAdjustment => 'Admin adjustments',
             self::StartingScrip => 'Starting scrip',
+            self::SupplyDrop => 'Supply drops',
             self::OpeningBalance => 'Opening balances',
         };
     }
