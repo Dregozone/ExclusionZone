@@ -2,6 +2,7 @@
 
 namespace App\Listeners;
 
+use App\Actions\Game\AwardAchievement;
 use App\Actions\Game\FindNearestTradePost;
 use App\ActivityType;
 use App\Events\SurvivorDied;
@@ -26,7 +27,7 @@ class RescueFallenSurvivor
         $fellIn = $user->location?->city;
 
         DB::transaction(function () use ($user, $fellIn, $event): void {
-            ActivityEvent::record($user, ActivityType::Death);
+            ActivityEvent::record($user, ActivityType::Death, details: ['detail' => $event->cause->value]);
 
             $user->activeWork()->delete();
 
@@ -42,6 +43,8 @@ class RescueFallenSurvivor
                 'death_report' => $this->deathReport($event, $fellIn, $wokeIn, $itemsLost, $recoveryMinutes),
             ])->save();
         });
+
+        app(AwardAchievement::class)->check($user, 'revived');
     }
 
     /**

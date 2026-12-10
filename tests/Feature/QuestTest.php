@@ -12,7 +12,7 @@ test('available quests appear on the jobs tab in the pda', function () {
     Quest::factory()->create(['name' => 'Test Job', 'is_active' => true]);
 
     $this->actingAs($user)
-        ->get(route('dashboard'))
+        ->get(route('pda-tabs.show', 'contracts'))
         ->assertOk()
         ->assertSee('Test Job');
 });

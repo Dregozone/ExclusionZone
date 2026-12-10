@@ -74,7 +74,11 @@ class CommitTrade
         $trade->forceFill([
             'status' => TradeStatus::Completed,
             'completed_at' => now(),
-        ]);
+        ])->save();
+
+        $awardAchievement = app(AwardAchievement::class);
+        $awardAchievement->check($user, 'trades_completed');
+        $awardAchievement->check(User::query()->findOrFail($trade->partnerIdOf($user)), 'trades_completed');
     }
 
     /**

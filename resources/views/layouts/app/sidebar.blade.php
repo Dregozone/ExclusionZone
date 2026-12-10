@@ -87,6 +87,9 @@
                         <flux:sidebar.item icon="sun" :href="route('admin.world-events')" :current="request()->routeIs('admin.world-events')" wire:navigate>
                             {{ __('World Events') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="scale" :href="route('admin.balance')" :current="request()->routeIs('admin.balance')" wire:navigate>
+                            {{ __('Economy Balance') }}
+                        </flux:sidebar.item>
                     </flux:sidebar.group>
                     @endif
                 </flux:sidebar.nav>

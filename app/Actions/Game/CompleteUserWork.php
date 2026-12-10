@@ -78,7 +78,10 @@ class CompleteUserWork
             throw new AuthorizationException('That work is still in progress. Wait for the timer to finish or cancel it.');
         }
 
-        $user->activeWork()->delete();
+        // A loop that ended may already have started the action queued after it, which must keep running.
+        if (! $settled['loop_ended']) {
+            $user->activeWork()->delete();
+        }
 
         return [
             'type' => 'city_action',

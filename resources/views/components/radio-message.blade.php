@@ -49,6 +49,7 @@
                     Unknown
                 @endif
                 @if ($message->user?->display_title) <span class="normal-case tracking-normal text-amber-300/90" data-test="radio-title">· {{ $message->user->display_title }}</span>@endif
+                @if ($message->relationLoaded('city') && $message->city) <span class="normal-case tracking-normal text-sky-300/90" data-test="radio-local-tag">· {{ $message->city->city }} local</span>@endif
             </span>
             <time class="shrink-0 text-zinc-500 normal-case tracking-normal" datetime="{{ $message->created_at->toIso8601String() }}">{{ $message->created_at->format($compact ? 'H:i' : 'd M, H:i') }}</time>
         </p>

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\UserWork;
 use App\Models\WorldEvent;
 use App\WorldEventType;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Lottery;
 
 class MeetTroubleOnArrival
@@ -22,6 +23,12 @@ class MeetTroubleOnArrival
     {
         $isFirstVisit = CityVisit::query()->firstOrCreate(['user_id' => $user->id, 'city_id' => $city->id])->wasRecentlyCreated;
 
+        if ($isFirstVisit) {
+            $awardAchievement = app(AwardAchievement::class);
+            $awardAchievement->check($user, 'continent_visited');
+            $awardAchievement->check($user, 'all_cities_visited');
+        }
+
         if (! config('trouble.enabled') || $leg->is_retreat || $user->isHeldByTrouble()) {
             return null;
         }
@@ -32,7 +39,7 @@ class MeetTroubleOnArrival
             return null;
         }
 
-        $troubleType = TroubleType::query()->inRandomOrder()->first();
+        $troubleType = $this->troubleTypesFor($city)->inRandomOrder()->first();
 
         if ($troubleType === null) {
             return null;
@@ -45,6 +52,21 @@ class MeetTroubleOnArrival
             'origin_city_id' => $leg->origin_city_id,
             'queued_city_ids' => $leg->queuedCityIds(),
         ]);
+    }
+
+    /**
+     * Trouble that can wait at this city: everywhere-trouble, plus regional trouble for its continent
+     * when the city is dangerous enough for it.
+     *
+     * @return Builder<TroubleType>
+     */
+    public function troubleTypesFor(City $city): Builder
+    {
+        $continent = $city->loadMissing('country:id,continent')->country?->continent;
+
+        return TroubleType::query()
+            ->where(fn (Builder $query) => $query->whereNull('continent')->orWhere('continent', $continent))
+            ->where('min_trouble_chance_pct', '<=', (int) $city->trouble_chance_pct);
     }
 
     /**

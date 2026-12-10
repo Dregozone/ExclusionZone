@@ -18,6 +18,12 @@ class ActivityEvent extends Model
         'type',
         'city_action_id',
         'quantity',
+        'detail',
+        'origin_city_id',
+        'destination_city_id',
+        'xp',
+        'scrip_value',
+        'duration_seconds',
     ];
 
     protected function casts(): array
@@ -28,9 +34,13 @@ class ActivityEvent extends Model
         ];
     }
 
-    public static function record(User $user, ActivityType $type, ?int $cityActionId = null, int $quantity = 1): self
+    /**
+     * @param  array{detail?: string, origin_city_id?: ?int, destination_city_id?: ?int, xp?: int, scrip_value?: int, duration_seconds?: int}  $details  extra facts for the admin balance dashboard
+     */
+    public static function record(User $user, ActivityType $type, ?int $cityActionId = null, int $quantity = 1, array $details = []): self
     {
         return self::query()->create([
+            ...$details,
             'user_id' => $user->id,
             'type' => $type,
             'city_action_id' => $cityActionId,

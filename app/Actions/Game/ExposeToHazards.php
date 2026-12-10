@@ -29,7 +29,7 @@ class ExposeToHazards
     {
         $action = $work->cityAction;
 
-        return $this->expose($user, [
+        return $this->exposeInWeather($user, $work->weather, [
             [HarmCause::Accident, (int) $action?->hazard_chance_pct, (int) $action?->hazard_damage],
             ...$this->stormAndRadiation($user, $work->weather, $action?->city, $work->available_at),
         ]);
@@ -42,7 +42,7 @@ class ExposeToHazards
      */
     public function afterTravelLeg(User $user, City $arrival, Weather $weather): array
     {
-        return $this->expose($user, $this->stormAndRadiation($user, $weather, $arrival));
+        return $this->exposeInWeather($user, $weather, $this->stormAndRadiation($user, $weather, $arrival));
     }
 
     /**
@@ -70,6 +70,31 @@ class ExposeToHazards
             + WorldEvent::modifierTotal($city?->id, WorldEventType::RadiationStorm, 'radiation_damage_bonus', $at);
 
         return (int) round($damage * (100 - $user->equipmentBonusPercent('radiation_protection')) / 100);
+    }
+
+    /**
+     * Expose the survivor, and if they came through a storm with their health at a critical level, that's an achievement.
+     *
+     * @param  list<array{0: HarmCause, 1: int, 2: int}>  $hazards
+     * @return array{died: bool, injuries: string}
+     */
+    private function exposeInWeather(User $user, ?Weather $weather, array $hazards): array
+    {
+        $result = $this->expose($user, $hazards);
+
+        if (! $result['died'] && $weather === Weather::Storm && $user->health <= $this->criticalHealth()) {
+            app(AwardAchievement::class)->check($user, 'storm_survived');
+        }
+
+        return $result;
+    }
+
+    /**
+     * The health at or below which a survivor counts as critical: the lowest health threshold in config/survival.php.
+     */
+    private function criticalHealth(): int
+    {
+        return (int) collect(config('survival.thresholds.health'))->min('at');
     }
 
     /**

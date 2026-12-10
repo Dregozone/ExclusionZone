@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Models\Skill;
 use App\Models\User;
 use App\Models\UserSkill;
+use App\ScripSource;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -139,7 +140,9 @@ class TradeAtBazaar
                 $inventoryItem->decrement('quantity', $quantity);
             }
 
-            $user->increment('scrip', $scrip);
+            app(RecordScripChange::class)($user, $scrip, ScripSource::BazaarSale, $item, $quantity);
+            $user->increment('bazaar_scrip_earned', $scrip);
+            app(AwardAchievement::class)->check($user, 'bazaar_scrip');
 
             ActivityEvent::record($user, ActivityType::BazaarSale, quantity: $quantity);
             app(GuideFirstDay::class)->record($user, 'bazaar_sell');
@@ -176,7 +179,7 @@ class TradeAtBazaar
                 throw new AuthorizationException("You need {$cost} scrip for that and have {$scripHeld}.");
             }
 
-            $user->forceFill(['scrip' => $scripHeld - $cost])->save();
+            app(RecordScripChange::class)($user, -$cost, ScripSource::BazaarPurchase, $item, $quantity);
             $user->inventoryItems()->firstOrCreate(['item_id' => $item->id], ['quantity' => 0])->increment('quantity', $quantity);
 
             return ['scrip' => $cost, 'barter_xp' => $this->trainBarter($user, $cost)];

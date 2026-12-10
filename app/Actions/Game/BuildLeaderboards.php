@@ -21,10 +21,11 @@ class BuildLeaderboards
     {
         return DB::table('users')
             ->join('user_skills', 'user_skills.user_id', '=', 'users.id')
-            ->groupBy('users.id', 'users.name')
+            ->groupBy('users.id', 'users.name', 'users.display_title')
             ->select([
                 'users.id as user_id',
                 'users.name',
+                'users.display_title',
                 DB::raw('sum(user_skills.level) as score'),
                 DB::raw('sum(user_skills.xp) as tiebreak'),
             ]);
@@ -39,10 +40,11 @@ class BuildLeaderboards
             ->join('users', 'users.id', '=', 'skill_xp_gains.user_id')
             ->where('skill_xp_gains.created_at', '>=', $this->weekStart()->utc())
             ->when($skillId !== null, fn (Builder $query) => $query->where('skill_xp_gains.skill_id', $skillId))
-            ->groupBy('users.id', 'users.name')
+            ->groupBy('users.id', 'users.name', 'users.display_title')
             ->select([
                 'users.id as user_id',
                 'users.name',
+                'users.display_title',
                 DB::raw('sum(skill_xp_gains.xp) as score'),
                 DB::raw('count(*) as tiebreak'),
             ]);

@@ -12,6 +12,7 @@ use App\Weather;
 use App\WorldEventType;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Lottery;
 
@@ -26,7 +27,9 @@ class PerformCityAction
      * a fish run pays more fishing experience and a bigger catch, and a radiation storm can turn up a
      * rare find while scavenging.
      *
-     * @return array{xp:int,item_name:?string,quantity:int,levels_gained:int,item_lost:bool,items_used:string,health_restored:int,event_bonuses:list<string>}
+     * Late-game actions can also have a rare drop (reward_profile.rare_drop), rolled each cycle on top of the usual reward.
+     *
+     * @return array{xp:int,item_name:?string,quantity:int,levels_gained:int,item_lost:bool,items_used:string,health_restored:int,event_bonuses:list<string>,rare_drop_name:?string}
      *
      * @throws AuthorizationException
      */
@@ -51,8 +54,9 @@ class PerformCityAction
         $itemName = null;
         $itemLost = false;
         $healthBefore = $user->health;
+        $rareDrop = $this->rollRareDrop($action);
 
-        DB::transaction(function () use ($user, $action, $requiredItems, $skillProgress, $xp, $quantity, $itemKey, $weather, $rareFind, &$levelsGained, &$itemName, &$itemLost): void {
+        DB::transaction(function () use ($user, $action, $requiredItems, $skillProgress, $xp, $quantity, $itemKey, $weather, $rareFind, $rareDrop, &$levelsGained, &$itemName, &$itemLost): void {
             $this->consumeRequiredItems($user, $requiredItems);
 
             $levelsGained = $skillProgress->gainExperience($xp);
@@ -76,6 +80,10 @@ class PerformCityAction
                 $user->inventoryItems()->firstOrCreate(['item_id' => $rareFind->id], ['quantity' => 0])->increment('quantity');
             }
 
+            if ($rareDrop !== null) {
+                $user->inventoryItems()->firstOrCreate(['item_id' => $rareDrop->id], ['quantity' => 0])->increment('quantity');
+            }
+
             if ($this->healthRestoredBy($action) > 0) {
                 $this->trackSurvivalNeeds->relieve($user, 0, 0, $this->healthRestoredBy($action));
             }
@@ -94,6 +102,7 @@ class PerformCityAction
             'items_used' => $this->describeRequiredItems($requiredItems),
             'health_restored' => $user->health - $healthBefore,
             'event_bonuses' => $rareFind === null ? $eventBonuses : [...$eventBonuses, "radiation storm find: +1 {$rareFind->name}"],
+            'rare_drop_name' => $rareDrop?->name,
         ];
     }
 
@@ -132,6 +141,21 @@ class PerformCityAction
         }
 
         return null;
+    }
+
+    /**
+     * The action's rare drop, if it has one and this cycle's roll found it.
+     */
+    private function rollRareDrop(CityAction $action): ?Item
+    {
+        $rareDrop = data_get($action->reward_profile, 'rare_drop');
+        $chancePercent = (int) data_get($rareDrop, 'chance_percent', 0);
+
+        if (! is_array($rareDrop) || $chancePercent <= 0 || ! Lottery::odds(min(100, $chancePercent), 100)->choose()) {
+            return null;
+        }
+
+        return Item::query()->where('key', $rareDrop['item_key'] ?? null)->first();
     }
 
     /**
@@ -181,9 +205,14 @@ class PerformCityAction
     /**
      * The items an action uses up, with how many of each the player is carrying.
      *
+     * A screen listing many actions can pass the items (keyed by item key) and the quantities carried
+     * (keyed by item id) it already loaded, so each action doesn't ask the database again.
+     *
+     * @param  Collection<string, Item>|null  $itemsByKey
+     * @param  Collection<int, int>|null  $ownedByItemId
      * @return array<int, array{item: Item, quantity: int, owned: int}>
      */
-    public function requiredItemsFor(User $user, CityAction $action): array
+    public function requiredItemsFor(User $user, CityAction $action, ?Collection $itemsByKey = null, ?Collection $ownedByItemId = null): array
     {
         $quantitiesByItemKey = collect($action->required_items ?? [])
             ->mapWithKeys(fn (array $requiredItem): array => [$requiredItem['item_key'] => (int) $requiredItem['quantity']]);
@@ -192,8 +221,10 @@ class PerformCityAction
             return [];
         }
 
-        $items = Item::query()->whereIn('key', $quantitiesByItemKey->keys())->get();
-        $ownedByItemId = $user->inventoryItems()->whereIn('item_id', $items->modelKeys())->pluck('quantity', 'item_id');
+        $items = $itemsByKey === null
+            ? Item::query()->whereIn('key', $quantitiesByItemKey->keys())->get()
+            : $itemsByKey->filter(fn (Item $item): bool => $quantitiesByItemKey->has($item->key))->values();
+        $ownedByItemId ??= $user->inventoryItems()->whereIn('item_id', $items->modelKeys())->pluck('quantity', 'item_id');
 
         return $items
             ->map(fn (Item $item): array => [

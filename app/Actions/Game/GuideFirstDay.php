@@ -8,6 +8,7 @@ use App\Models\QuestStep;
 use App\Models\User;
 use App\Models\UserQuest;
 use App\Models\UserWork;
+use App\ScripSource;
 
 /**
  * The guided first session for newly registered survivors: a "First Day" quest chain whose steps complete
@@ -93,6 +94,10 @@ class GuideFirstDay
             ? ['status' => 'completed', 'completed_at' => now(), 'current_step_index' => $userQuest->current_step_index + 1]
             : ['current_step_index' => $userQuest->current_step_index + 1])->save();
 
+        if ($isLast) {
+            app(AwardAchievement::class)->check($user, 'quest_completed', ['quest_name' => (string) config('onboarding.quest_name')]);
+        }
+
         return $isLast
             ? "First day done! {$rewards}. The Zone is yours."
             : "First day: {$step->action_label} done ({$rewards}).";
@@ -159,7 +164,7 @@ class GuideFirstDay
         $parts = [];
 
         if ($scrip > 0) {
-            $user->increment('scrip', $scrip);
+            app(RecordScripChange::class)($user, $scrip, ScripSource::FirstDayReward);
             $parts[] = "+{$scrip} scrip";
         }
 
