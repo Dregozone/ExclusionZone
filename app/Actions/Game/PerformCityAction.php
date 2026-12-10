@@ -7,7 +7,10 @@ use App\Models\Item;
 use App\Models\Skill;
 use App\Models\User;
 use App\Models\UserSkill;
+use App\Models\WorldEvent;
 use App\Weather;
+use App\WorldEventType;
+use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,20 +23,32 @@ class PerformCityAction
     ) {}
 
     /**
+     * World events running in the action's city when the cycle ended ($at, now by default) add to it:
+     * a fish run pays more fishing experience and a bigger catch, and a radiation storm can turn up a
+     * rare find while scavenging.
+     *
      * Late-game actions can also have a rare drop (reward_profile.rare_drop), rolled each cycle on top of the usual reward.
      *
-     * @return array{xp:int,item_name:?string,quantity:int,levels_gained:int,item_lost:bool,items_used:string,health_restored:int,rare_drop_name:?string}
+     * @return array{xp:int,item_name:?string,quantity:int,levels_gained:int,item_lost:bool,items_used:string,health_restored:int,event_bonuses:list<string>,rare_drop_name:?string}
      *
      * @throws AuthorizationException
      */
-    public function __invoke(User $user, CityAction $action, Weather $weather = Weather::Clear): array
+    public function __invoke(User $user, CityAction $action, Weather $weather = Weather::Clear, ?CarbonInterface $at = null): array
     {
         $skillProgress = $this->authorize($user, $action);
         $requiredItems = $this->requiredItemsFor($user, $action);
+        $eventBonuses = [];
 
         $reward = $action->reward_profile;
-        $xp = (int) ceil((int) data_get($reward, 'xp', 10) * (100 + $weather->experienceBonusPercent()) / 100);
-        $quantity = (int) data_get($reward, 'quantity', 1);
+        $fishRunBonus = $this->fishRunBonusPercents($action, $at);
+        $xp = (int) ceil((int) data_get($reward, 'xp', 10) * (100 + $weather->experienceBonusPercent() + $fishRunBonus['xp']) / 100);
+        $quantity = (int) ceil((int) data_get($reward, 'quantity', 1) * (100 + $fishRunBonus['yield']) / 100);
+
+        if ($fishRunBonus['xp'] > 0 || $fishRunBonus['yield'] > 0) {
+            $eventBonuses[] = 'fish run bonus';
+        }
+
+        $rareFind = $this->rollRareFind($action, $at);
         $itemKey = data_get($reward, 'item_key');
         $levelsGained = 0;
         $itemName = null;
@@ -41,7 +56,7 @@ class PerformCityAction
         $healthBefore = $user->health;
         $rareDrop = $this->rollRareDrop($action);
 
-        DB::transaction(function () use ($user, $action, $requiredItems, $skillProgress, $xp, $quantity, $itemKey, $weather, $rareDrop, &$levelsGained, &$itemName, &$itemLost): void {
+        DB::transaction(function () use ($user, $action, $requiredItems, $skillProgress, $xp, $quantity, $itemKey, $weather, $rareFind, $rareDrop, &$levelsGained, &$itemName, &$itemLost): void {
             $this->consumeRequiredItems($user, $requiredItems);
 
             $levelsGained = $skillProgress->gainExperience($xp);
@@ -59,6 +74,10 @@ class PerformCityAction
 
                     $inventoryItem->increment('quantity', $quantity);
                 }
+            }
+
+            if ($rareFind !== null) {
+                $user->inventoryItems()->firstOrCreate(['item_id' => $rareFind->id], ['quantity' => 0])->increment('quantity');
             }
 
             if ($rareDrop !== null) {
@@ -82,8 +101,46 @@ class PerformCityAction
             'item_lost' => $itemLost,
             'items_used' => $this->describeRequiredItems($requiredItems),
             'health_restored' => $user->health - $healthBefore,
+            'event_bonuses' => $rareFind === null ? $eventBonuses : [...$eventBonuses, "radiation storm find: +1 {$rareFind->name}"],
             'rare_drop_name' => $rareDrop?->name,
         ];
+    }
+
+    /**
+     * Extra experience and catch, in percent, from fish runs over the action's city.
+     *
+     * @return array{xp: int, yield: int}
+     */
+    public function fishRunBonusPercents(CityAction $action, ?CarbonInterface $at = null): array
+    {
+        $fishRuns = WorldEvent::affecting($action->city_id, WorldEventType::FishRun, $at)
+            ->filter(fn (WorldEvent $event): bool => data_get($event->modifiers, 'skill_key') === $action->skill_key);
+
+        return [
+            'xp' => (int) $fishRuns->sum(fn (WorldEvent $event): int => (int) data_get($event->modifiers, 'xp_bonus_percent', 0)),
+            'yield' => (int) $fishRuns->sum(fn (WorldEvent $event): int => (int) data_get($event->modifiers, 'yield_bonus_percent', 0)),
+        ];
+    }
+
+    /**
+     * During a radiation storm, scavenging can turn up a rare find on top of the usual reward.
+     */
+    private function rollRareFind(CityAction $action, ?CarbonInterface $at): ?Item
+    {
+        if ($action->skill_key !== 'scavenging') {
+            return null;
+        }
+
+        foreach (WorldEvent::affecting($action->city_id, WorldEventType::RadiationStorm, $at) as $storm) {
+            $chancePercent = (int) data_get($storm->modifiers, 'rare_find_chance_percent', 0);
+            $itemKeys = (array) data_get($storm->modifiers, 'rare_find_item_keys', []);
+
+            if ($chancePercent > 0 && $itemKeys !== [] && Lottery::odds(min(100, $chancePercent), 100)->choose()) {
+                return Item::query()->whereIn('key', $itemKeys)->inRandomOrder()->first();
+            }
+        }
+
+        return null;
     }
 
     /**

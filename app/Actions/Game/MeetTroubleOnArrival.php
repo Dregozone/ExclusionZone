@@ -8,6 +8,8 @@ use App\Models\TroubleEncounter;
 use App\Models\TroubleType;
 use App\Models\User;
 use App\Models\UserWork;
+use App\Models\WorldEvent;
+use App\WorldEventType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Lottery;
 
@@ -67,9 +69,13 @@ class MeetTroubleOnArrival
             ->where('min_trouble_chance_pct', '<=', (int) $city->trouble_chance_pct);
     }
 
+    /**
+     * The city's trouble chance, raised by any raider surge over it, then cut down on a return visit.
+     */
     public function chancePercent(City $city, bool $isFirstVisit): int
     {
-        $chancePercent = (int) $city->trouble_chance_pct;
+        $chancePercent = min(100, (int) $city->trouble_chance_pct
+            + WorldEvent::modifierTotal($city->id, WorldEventType::RaiderSurge, 'trouble_chance_bonus_percent'));
 
         return $isFirstVisit
             ? $chancePercent

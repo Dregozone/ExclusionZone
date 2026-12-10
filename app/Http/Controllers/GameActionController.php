@@ -11,6 +11,7 @@ use App\Actions\Game\EquipPremiumCosmetic;
 use App\Actions\Game\GuideFirstDay;
 use App\Actions\Game\MaintainGear;
 use App\Actions\Game\QueueNextAction;
+use App\Actions\Game\SearchSupplyDrop;
 use App\Actions\Game\StartUserWork;
 use App\Actions\Game\TradeAtBazaar;
 use App\Actions\Game\UseMedicalItem;
@@ -32,6 +33,7 @@ use App\Models\CityAction;
 use App\Models\Item;
 use App\Models\PremiumCosmetic;
 use App\Models\Skill;
+use App\Models\WorldEvent;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -203,6 +205,17 @@ class GameActionController extends Controller
         }
 
         return $this->respond($request, "You bought {$quantity}x {$item->name} for {$purchase['scrip']} scrip (+{$purchase['barter_xp']} Barter XP).");
+    }
+
+    public function searchSupplyDrop(Request $request, WorldEvent $worldEvent, SearchSupplyDrop $searchSupplyDrop): RedirectResponse
+    {
+        try {
+            $status = $searchSupplyDrop($request->user(), $worldEvent);
+        } catch (AuthorizationException $exception) {
+            return back()->with('toast', $this->dangerToast($exception->getMessage()));
+        }
+
+        return to_route('dashboard')->with('status', $status);
     }
 
     public function attackTrouble(Request $request, DealWithTrouble $dealWithTrouble): RedirectResponse

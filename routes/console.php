@@ -10,4 +10,5 @@ Artisan::command('inspire', function () {
 
 Schedule::command('weather:roll')->hourly();
 Schedule::command('work:advance-loops')->everyMinute()->withoutOverlapping();
+Schedule::command('world-events:start')->cron('7 */'.max(1, min(23, (int) config('world_events.interval_hours'))).' * * *')->withoutOverlapping();
 Schedule::command('market:expire')->hourly()->withoutOverlapping();

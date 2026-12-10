@@ -562,6 +562,19 @@
                     </div>
                 </div>
 
+                <x-zone.world-events :events="$world_events" :show-area="false" />
+
+                @if ($supply_drop)
+                    <form method="POST" action="{{ route('world-events.search-supply-drop', $supply_drop['event']) }}" class="ez-card flex flex-wrap items-center justify-between gap-3 border-amber-400/50 p-4" data-test="supply-drop">
+                        @csrf
+                        <div class="min-w-0">
+                            <p class="ez-label !text-amber-300">Special action · Supply drop</p>
+                            <p class="mt-1 text-sm text-ez-muted">Search the crate once before it's gone. It takes no time.</p>
+                        </div>
+                        <flux:button type="submit" variant="primary" :disabled="! $supply_drop['available']" data-test="search-supply-drop">Search the crate</flux:button>
+                    </form>
+                @endif
+
                 <div class="ez-panel ez-scanlines flex items-start gap-3 px-4 py-3">
                     <span class="ez-label shrink-0 pt-0.5 !text-ez-phosphor">Intercept</span>
                     <p class="ez-phosphor text-sm"><span class="font-semibold">Scout report:</span> {{ $local_event }}</p>
