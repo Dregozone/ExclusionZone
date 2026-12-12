@@ -180,6 +180,18 @@
             <x-session-toast :toast="session('toast')" />
         @endif
 
+        {{-- Toasts are drawn by Flux without a live region, so screen readers hear each one from here. --}}
+        <div
+            class="sr-only"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            data-test="toast-announcer"
+            x-data="{ message: '' }"
+            x-on:toast-show.document="message = ''; $nextTick(() => message = [$event.detail.slots?.heading, $event.detail.slots?.text].filter(Boolean).join('. '))"
+            x-text="message"
+        ></div>
+
         @persist('toast')
             <flux:toast.group>
                 <flux:toast />

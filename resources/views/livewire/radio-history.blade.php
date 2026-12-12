@@ -18,7 +18,7 @@
         <div class="flex items-center gap-2">
             <div class="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.85)]" aria-hidden="true"></div>
             <h1 class="ez-label">Radio log · {{ today()->format('d M Y') }}</h1>
-            <span class="ml-auto font-mono text-[10px] text-zinc-600">{{ trans_choice(':count transmission|:count transmissions', $this->messages->count()) }}</span>
+            <span class="ml-auto font-mono text-[10px] text-zinc-400">{{ trans_choice(':count transmission|:count transmissions', $this->messages->count()) }}</span>
         </div>
         @if (count($this->channels) > 1)
             <div class="flex flex-wrap gap-1" role="tablist" aria-label="Radio channel">

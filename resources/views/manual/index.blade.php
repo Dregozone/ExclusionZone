@@ -21,19 +21,21 @@
     </a>
 
     {{-- The Zone in numbers --}}
-    <dl class="grid grid-cols-2 border-y border-zinc-700 lg:grid-cols-4">
+    <ul class="grid grid-cols-2 border-y border-zinc-700 lg:grid-cols-4" aria-label="The Zone in numbers">
         @foreach ([
             [$counts['cities'], 'Cities', route('manual.locations')],
             [$counts['skills'], 'Skills', route('manual.skills')],
             [$counts['actions'], 'City actions', route('manual.skills')],
             [$counts['items'], 'Items', route('manual.items')],
         ] as [$figure, $label, $url])
-            <a href="{{ $url }}" @class(['group border-zinc-700 px-4 py-6 transition hover:bg-white/5 sm:px-6', 'border-r' => ! $loop->last, 'max-lg:border-b' => $loop->index < 2, 'max-lg:border-r-0' => $loop->index === 1]) wire:navigate>
-                <dd class="ez-numeral text-6xl text-ez-ink group-hover:text-ez-signal sm:text-7xl">{{ $figure }}</dd>
-                <dt class="ez-label mt-2">{{ $label }} →</dt>
-            </a>
+            <li @class(['border-zinc-700', 'border-r' => ! $loop->last, 'max-lg:border-b' => $loop->index < 2, 'max-lg:border-r-0' => $loop->index === 1])>
+                <a href="{{ $url }}" class="group block h-full px-4 py-6 transition hover:bg-white/5 sm:px-6" wire:navigate>
+                    <span class="ez-numeral block text-6xl text-ez-ink group-hover:text-ez-signal sm:text-7xl">{{ $figure }}</span>
+                    <span class="ez-label mt-2 block">{{ $label }} <span aria-hidden="true">→</span></span>
+                </a>
+            </li>
         @endforeach
-    </dl>
+    </ul>
 
     {{-- Guides in reading order --}}
     <x-manual.section id="guides" eyebrow="Learning the basics" title="Guides, in reading order" intro="Short, practical pages. Read them top to bottom the first time; come back to any one when you need it.">

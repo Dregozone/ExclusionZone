@@ -83,6 +83,8 @@ new #[Layout('layouts.empty')] class extends Component
         </nav>
     </header>
 
+    <main id="main-content">
+
     {{-- Hero: the place, not the product --}}
     <section class="relative mx-auto max-w-7xl px-4 pt-10 pb-16 sm:px-8 lg:pt-20">
         <div class="grid items-end gap-10 lg:grid-cols-[1.35fr_0.65fr]">
@@ -121,24 +123,26 @@ new #[Layout('layouts.empty')] class extends Component
 
     {{-- Live strip: what the Zone is doing right now --}}
     <section class="mx-auto max-w-7xl px-4 pb-6 sm:px-8" aria-label="The Zone right now">
-        <dl class="ez-panel flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 text-sm">
+        <div class="ez-panel flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 text-sm">
             <div class="flex items-center gap-2">
                 <span class="relative flex size-2 text-ez-phosphor" aria-hidden="true"><span class="ez-ping absolute inset-0 rounded-full"></span><span class="relative size-2 rounded-full bg-current"></span></span>
                 <p class="ez-label !text-ez-phosphor">Live</p>
             </div>
-            <div class="flex items-baseline gap-2" data-test="live-active-survivors">
-                <dd class="font-mono text-lg text-ez-ink">{{ number_format($stats['active_survivors']) }}</dd>
-                <dt class="text-ez-muted">{{ Str::plural('survivor', $stats['active_survivors']) }} active in the last 24 hours</dt>
-            </div>
-            <div class="flex items-baseline gap-2" data-test="live-cities">
-                <dd class="font-mono text-lg text-ez-ink">{{ number_format($stats['cities']) }}</dd>
-                <dt class="text-ez-muted">{{ Str::plural('city', $stats['cities']) }} to work in</dt>
-            </div>
-            <div class="flex items-baseline gap-2" data-test="live-loops-running">
-                <dd class="font-mono text-lg text-ez-ink">{{ number_format($stats['loops_running']) }}</dd>
-                <dt class="text-ez-muted">{{ Str::plural('work loop', $stats['loops_running']) }} running right now</dt>
-            </div>
-        </dl>
+            <dl class="contents">
+                <div class="flex items-baseline gap-2" data-test="live-active-survivors">
+                    <dt class="order-2 text-ez-muted">{{ Str::plural('survivor', $stats['active_survivors']) }} active in the last 24 hours</dt>
+                    <dd class="order-1 font-mono text-lg text-ez-ink">{{ number_format($stats['active_survivors']) }}</dd>
+                </div>
+                <div class="flex items-baseline gap-2" data-test="live-cities">
+                    <dt class="order-2 text-ez-muted">{{ Str::plural('city', $stats['cities']) }} to work in</dt>
+                    <dd class="order-1 font-mono text-lg text-ez-ink">{{ number_format($stats['cities']) }}</dd>
+                </div>
+                <div class="flex items-baseline gap-2" data-test="live-loops-running">
+                    <dt class="order-2 text-ez-muted">{{ Str::plural('work loop', $stats['loops_running']) }} running right now</dt>
+                    <dd class="order-1 font-mono text-lg text-ez-ink">{{ number_format($stats['loops_running']) }}</dd>
+                </div>
+            </dl>
+        </div>
     </section>
 
     {{-- Numerals: the Zone in four figures --}}
@@ -150,10 +154,10 @@ new #[Layout('layouts.empty')] class extends Component
                 ['1', 'Click per move', 'Every action and every journey is a single decision.'],
                 ['0', 'Pay-to-win', 'Premium is cosmetic. Nobody buys strength.'],
             ] as [$figure, $label, $detail])
-                <div @class(['border-zinc-700 px-4 py-8 sm:px-8', 'border-r' => ! $loop->last, 'max-lg:border-b' => $loop->index < 2, 'max-lg:border-r-0' => $loop->index === 1])>
-                    <dd class="ez-numeral text-[clamp(5rem,12vw,9rem)] text-ez-ink">{{ $figure }}</dd>
-                    <dt class="ez-label mt-3 !text-ez-signal">{{ $label }}</dt>
-                    <p class="mt-2 max-w-[26ch] text-sm text-ez-muted">{{ $detail }}</p>
+                <div @class(['flex flex-col border-zinc-700 px-4 py-8 sm:px-8', 'border-r' => ! $loop->last, 'max-lg:border-b' => $loop->index < 2, 'max-lg:border-r-0' => $loop->index === 1])>
+                    <dt class="ez-label order-2 mt-3 !text-ez-signal">{{ $label }}</dt>
+                    <dd class="ez-numeral order-1 text-[clamp(5rem,12vw,9rem)] text-ez-ink">{{ $figure }}</dd>
+                    <dd class="order-3 mt-2 max-w-[26ch] text-sm text-ez-muted">{{ $detail }}</dd>
                 </div>
             @endforeach
         </dl>
@@ -273,6 +277,8 @@ new #[Layout('layouts.empty')] class extends Component
             </div>
         </div>
     </section>
+
+    </main>
 
     <footer class="border-t border-zinc-700">
         <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-8 text-sm text-ez-muted sm:flex-row sm:justify-between sm:px-8">

@@ -38,6 +38,10 @@
             this.$watch('open', v => { sessionStorage.setItem('pda_open', v); this.seeCurrentTab(); this.loadCurrentTab(); });
             this.$watch('tab', v => { sessionStorage.setItem('pda_tab', v); this.seeCurrentTab(); this.showCurrentTab(); this.loadCurrentTab(); });
             this.$watch('open', v => v && this.$nextTick(() => this.showCurrentTab()));
+            {{-- Keyboard and screen reader users land on the open tab, and go back to the PDA button on closing. --}}
+            this.$watch('open', v => this.$nextTick(() => v
+                ? this.$root.querySelector('[role=tab][aria-selected=true]')?.focus({ preventScroll: true })
+                : this.$refs.toggle?.focus({ preventScroll: true })));
             this.$nextTick(() => { this.seeCurrentTab(); this.loadCurrentTab(); });
 
             {{-- After eating, trading or a work cycle, tabs already opened are fetched again so they show what really happened. --}}
@@ -166,6 +170,7 @@
     <button
         @click="open = !open"
         type="button"
+        x-ref="toggle"
         :aria-expanded="open.toString()"
         aria-controls="pda-device"
         class="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex min-h-12 items-center gap-2.5 rounded-sm border px-4 py-3 font-mono text-sm tracking-widest shadow-lg transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
@@ -280,9 +285,9 @@
                     </div>
 
                     {{-- Tab content area --}}
-                    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth" tabindex="-1">
+                    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth motion-reduce:scroll-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-emerald-500" tabindex="0" aria-label="PDA screen">
                         {{-- SKILLS tab --}}
-                        <div x-show="tab === 'skills'" data-pda-lazy="skills" data-test="pda-panel-skills">
+                        <div x-show="tab === 'skills'" role="tabpanel" id="pda-panel-skills" aria-labelledby="pda-tab-skills" data-pda-lazy="skills" data-test="pda-panel-skills">
                             <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
                                 <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
                                 Loading…
@@ -291,7 +296,7 @@
 
 
                         {{-- PACK (inventory) tab: pictures at a glance, tap one for the details --}}
-                        <div x-show="tab === 'pack'" data-pda-lazy="pack" data-test="pda-panel-pack">
+                        <div x-show="tab === 'pack'" role="tabpanel" id="pda-panel-pack" aria-labelledby="pda-tab-pack" data-pda-lazy="pack" data-test="pda-panel-pack">
                             <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
                                 <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
                                 Loading…
@@ -299,7 +304,7 @@
                         </div>
 
                         {{-- GEAR tab: what the survivor wears, and what it does --}}
-                        <div x-show="tab === 'gear'" data-pda-lazy="gear" data-test="pda-panel-gear">
+                        <div x-show="tab === 'gear'" role="tabpanel" id="pda-panel-gear" aria-labelledby="pda-tab-gear" data-pda-lazy="gear" data-test="pda-panel-gear">
                             <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
                                 <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
                                 Loading…
@@ -307,24 +312,24 @@
                         </div>
 
                         {{-- BAZAAR tab: buy and sell for scrip at a trade post --}}
-                        <div x-show="tab === 'bazaar'" data-pda-lazy="bazaar" data-test="pda-panel-bazaar">
+                        <div x-show="tab === 'bazaar'" role="tabpanel" id="pda-panel-bazaar" aria-labelledby="pda-tab-bazaar" data-pda-lazy="bazaar" data-test="pda-panel-bazaar">
                             <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
                                 <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
                                 Loading…
                             </div>
                         </div>
                         {{-- RADIO tab --}}
-                        <div x-show="tab === 'radio'" class="h-full">
+                        <div x-show="tab === 'radio'" role="tabpanel" id="pda-panel-radio" aria-labelledby="pda-tab-radio" class="h-full">
                             <livewire:radio-chat lazy />
                         </div>
 
                         {{-- TRADE tab --}}
-                        <div x-show="tab === 'trade'" class="h-full">
+                        <div x-show="tab === 'trade'" role="tabpanel" id="pda-panel-trade" aria-labelledby="pda-tab-trade" class="h-full">
                             <livewire:trade-board lazy />
                         </div>
 
                         {{-- CONTRACTS / JOBS tab --}}
-                        <div x-show="tab === 'contracts'" data-pda-lazy="contracts" data-test="pda-panel-contracts">
+                        <div x-show="tab === 'contracts'" role="tabpanel" id="pda-panel-contracts" aria-labelledby="pda-tab-contracts" data-pda-lazy="contracts" data-test="pda-panel-contracts">
                             <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
                                 <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
                                 Loading…
@@ -332,7 +337,7 @@
                         </div>
 
                         {{-- ACHIEVEMENTS tab: unlocked feats with their dates, locked ones with what they need, hidden ones as ??? --}}
-                        <div x-show="tab === 'achievements'" data-pda-lazy="achievements" data-test="pda-panel-achievements">
+                        <div x-show="tab === 'achievements'" role="tabpanel" id="pda-panel-achievements" aria-labelledby="pda-tab-achievements" data-pda-lazy="achievements" data-test="pda-panel-achievements">
                             <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
                                 <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
                                 Loading…
@@ -340,7 +345,7 @@
                         </div>
 
                         {{-- PREMIUM (cosmetics) tab --}}
-                        <div x-show="tab === 'premium'" data-pda-lazy="premium" data-test="pda-panel-premium">
+                        <div x-show="tab === 'premium'" role="tabpanel" id="pda-panel-premium" aria-labelledby="pda-tab-premium" data-pda-lazy="premium" data-test="pda-panel-premium">
                             <div class="flex items-center justify-center gap-2 py-16 font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600" role="status">
                                 <span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
                                 Loading…
@@ -349,7 +354,7 @@
 
                         {{-- ADMIN tab (moderators + admins only) --}}
                         @if ($player->isModerator() || $player->isAdmin())
-                            <div x-show="tab === 'admin'" class="space-y-5 p-4">
+                            <div x-show="tab === 'admin'" role="tabpanel" id="pda-panel-admin" aria-labelledby="pda-tab-admin" class="space-y-5 p-4">
                                 <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600">Admin Console</p>
 
                                 <div class="space-y-3">
@@ -407,10 +412,12 @@
                         class="relative z-10 flex shrink-0 overflow-x-auto border-t border-zinc-700 bg-zinc-900 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                         @keydown.arrow-right.prevent="const tabs = [...$el.querySelectorAll('[role=tab]')]; const next = tabs[(tabs.indexOf(document.activeElement) + 1) % tabs.length]; next.click(); next.focus()"
                         @keydown.arrow-left.prevent="const tabs = [...$el.querySelectorAll('[role=tab]')]; const previous = tabs[(tabs.indexOf(document.activeElement) - 1 + tabs.length) % tabs.length]; previous.click(); previous.focus()"
+                        @keydown.home.prevent="const first = $el.querySelector('[role=tab]'); first.click(); first.focus()"
+                        @keydown.end.prevent="const last = [...$el.querySelectorAll('[role=tab]')].pop(); last.click(); last.focus()"
                     >
                         <div class="flex min-w-max w-full">
                             @foreach ($tabs as $key => [$label, $name, $iconPath])
-                                <button role="tab" type="button" @click="tab = '{{ $key }}'" :aria-selected="(tab === '{{ $key }}').toString()" :tabindex="tab === '{{ $key }}' ? 0 : -1" class="relative flex flex-1 flex-col items-center gap-0.5 px-1.5 py-2 sm:px-2 font-mono text-[10px] uppercase tracking-wide transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-emerald-500" :class="tab === '{{ $key }}' ? 'text-emerald-400' : 'text-zinc-500 hover:text-zinc-300'" aria-label="{{ $name }}" data-test="pda-tab-{{ $key }}">
+                                <button role="tab" type="button" id="pda-tab-{{ $key }}" aria-controls="pda-panel-{{ $key }}" @click="tab = '{{ $key }}'" :aria-selected="(tab === '{{ $key }}').toString()" :tabindex="tab === '{{ $key }}' ? 0 : -1" class="relative flex flex-1 flex-col items-center gap-0.5 px-1.5 py-2 sm:px-2 font-mono text-[10px] uppercase tracking-wide transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-emerald-500" :class="tab === '{{ $key }}' ? 'text-emerald-400' : 'text-zinc-500 hover:text-zinc-300'" title="{{ $name }}" data-test="pda-tab-{{ $key }}">
                                     <svg class="h-[14px] w-[14px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}" /></svg>
                                     <span>{{ $label }}</span>
                                     @if ($highlightTab === $key)
@@ -419,7 +426,7 @@
                                         <span class="sr-only">, needed for your first day</span>
                                     @endif
                                     @if (array_key_exists($key, $alerts))
-                                        <span x-show="alerts.{{ $key }} > 0" @if ($alerts[$key] === 0) x-cloak @endif class="absolute top-1 right-[22%] size-2 rounded-full bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.9)]" data-test="pda-tab-alert-{{ $key }}"></span>
+                                        <span x-show="alerts.{{ $key }} > 0" @if ($alerts[$key] === 0) x-cloak @endif aria-hidden="true" class="absolute top-1 right-[22%] size-2 rounded-full bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.9)]" data-test="pda-tab-alert-{{ $key }}"></span>
                                         <span class="sr-only" x-show="alerts.{{ $key }} > 0" x-text="`, ${alerts.{{ $key }}} new`"></span>
                                     @endif
                                 </button>
