@@ -37,9 +37,9 @@ test('the landing page live strip counts active survivors and running work loops
 
     $this->get(route('home'))
         ->assertOk()
-        ->assertSeeInOrder(['2', 'survivors active in the last 24 hours'])
-        ->assertSeeInOrder([(string) City::query()->count(), 'cities to work in'])
-        ->assertSeeInOrder(['1', 'work loop running right now'])
+        ->assertSeeInOrder(['data-test="live-active-survivors"', 'survivors active in the last 24 hours', '>2</dd>'], false)
+        ->assertSeeInOrder(['data-test="live-cities"', 'cities to work in', '>'.City::query()->count().'</dd>'], false)
+        ->assertSeeInOrder(['data-test="live-loops-running"', 'work loop running right now', '>1</dd>'], false)
         ->assertSee("Read the Survivor's Manual", false)
         ->assertSee(route('manual.guide', 'getting-started'));
 });

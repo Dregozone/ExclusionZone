@@ -609,6 +609,15 @@ select:focus[data-flux-control] {
     animation: ez-sweep 5s linear infinite;
 }
 
+/* Danger buttons: Flux's red is too light behind white text; a deeper red meets 4.5:1 contrast */
+[data-flux-button].bg-red-500 {
+    background-color: var(--color-red-700);
+}
+
+[data-flux-button].bg-red-500:hover {
+    background-color: var(--color-red-800);
+}
+
 /* Reduced effects: honoured from the OS and from the in-game setting */
 .ez-reduce-effects .ez-grain::after,
 .ez-reduce-effects .ez-scanlines::after,
@@ -621,6 +630,7 @@ select:focus[data-flux-control] {
 .ez-reduce-effects *::after {
     animation: none !important;
     transition-duration: 0s !important;
+    scroll-behavior: auto !important;
 }
 
 .ez-reduce-effects .ez-phosphor {
@@ -633,6 +643,7 @@ select:focus[data-flux-control] {
     *::after {
         animation: none !important;
         transition-duration: 0s !important;
+        scroll-behavior: auto !important;
     }
 }
 

@@ -94,13 +94,13 @@
                 @click="applyPreset(preset.key)"
                 :aria-pressed="(activePreset === preset.key).toString()"
                 :class="activePreset === preset.key
-                    ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-600'
+                    ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-700'
                     : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100'"
                 class="{{ $chipBase }} inline-flex items-center gap-1.5"
             >
                 <svg x-show="preset.key === 'around'" class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
                 <span x-text="preset.label"></span>
-                <span x-show="preset.count" class="opacity-60" x-text="preset.count"></span>
+                <span x-show="preset.count" class="opacity-90" x-text="preset.count"></span>
             </button>
         </template>
     </div>

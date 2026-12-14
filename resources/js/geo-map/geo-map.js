@@ -668,7 +668,7 @@ export function geoMap(data, options = {}) {
             elements.countryLabels = svg('g', { 'pointer-events': 'none', 'aria-hidden': 'true' });
             elements.routes = svg('g', { 'pointer-events': 'none', 'aria-hidden': 'true' });
             elements.highlight = svg('g', { 'pointer-events': 'none', 'aria-hidden': 'true' });
-            elements.cities = svg('g', { role: 'list', 'aria-label': 'Cities' });
+            elements.cities = svg('g', { role: 'group', 'aria-label': 'Cities' });
             elements.labels = svg('g', { 'pointer-events': 'none', 'aria-hidden': 'true' });
 
             root.querySelector('[data-layer="land"]').append(elements.geo);

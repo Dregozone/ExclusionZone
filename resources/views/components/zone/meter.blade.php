@@ -43,9 +43,14 @@
         aria-valuemin="0"
         aria-valuemax="{{ $maximum }}"
         aria-valuenow="{{ $value }}"
+        aria-valuetext="{{ $reading ?? "{$value} of {$maximum}" }}{{ $status ? ", {$status}" : '' }}"
     >
         <div class="ez-meter-fill {{ $toneClass }}" style="width: {{ $percent }}%"></div>
     </div>
+    @if ($status && $compact && $tone !== 'ok')
+        {{-- The state in words, so it is never shown by colour alone --}}
+        <p class="truncate font-mono text-[9px] uppercase tracking-wider sm:text-[10px] {{ $toneClass }}" aria-hidden="true" data-test="meter-status">{{ $status }}</p>
+    @endif
     @if ($caption)
         <p @class(['text-xs', 'text-ez-muted' => $tone === 'ok', $toneClass => $tone !== 'ok'])>{{ $caption }}</p>
     @endif

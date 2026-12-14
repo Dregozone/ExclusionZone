@@ -7,6 +7,7 @@
                     type="button"
                     role="tab"
                     wire:click="tune('global')"
+                    aria-controls="radio-log"
                     aria-selected="{{ $channel === 'global' ? 'true' : 'false' }}"
                     @class([
                         'shrink-0 rounded-sm border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500',
@@ -19,6 +20,7 @@
                     type="button"
                     role="tab"
                     wire:click="tune('local')"
+                    aria-controls="radio-log"
                     aria-selected="{{ $channel === 'local' ? 'true' : 'false' }}"
                     @class([
                         'min-w-0 truncate rounded-sm border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500',
@@ -39,7 +41,8 @@
                 class="ml-auto flex shrink-0 items-center gap-1 rounded border border-zinc-800 px-2 py-1 font-mono text-[9px] uppercase tracking-wide text-zinc-400 transition-colors hover:border-emerald-500/40 hover:text-emerald-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500"
             >
                 Today's log
-                <flux:icon.arrow-top-right-on-square variant="micro" class="size-3" />
+                <span class="sr-only">(opens in a new tab)</span>
+                <flux:icon.arrow-top-right-on-square variant="micro" class="size-3" aria-hidden="true" />
             </a>
         @endif
     </div>
@@ -49,8 +52,12 @@
             x-data="{ scrollToLatest() { this.$el.scrollTop = this.$el.scrollHeight } }"
             x-init="scrollToLatest(); new MutationObserver(() => scrollToLatest()).observe($el, { childList: true, subtree: true })"
             x-intersect="scrollToLatest()"
-            class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-3"
+            id="radio-log"
+            class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-emerald-500"
+            role="log"
+            aria-label="Radio messages"
             aria-live="polite"
+            tabindex="0"
         >
             @forelse ($this->messages as $radioMessage)
                 <x-radio-message
@@ -63,7 +70,7 @@
             @empty
                 <div class="flex h-full flex-col items-center justify-center py-10 text-center">
                     <p class="font-mono text-xs text-zinc-500">No transmissions detected.</p>
-                    <p class="mt-1 font-mono text-xs text-zinc-700">
+                    <p class="mt-1 font-mono text-xs text-zinc-500">
                         {{ $channel === 'local' ? 'Only survivors in '.$this->localCity?->city.' hear this channel.' : 'Key the mic to break radio silence.' }}
                     </p>
                 </div>
