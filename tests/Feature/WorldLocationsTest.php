@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 
 test('new countries are seeded with correct continents', function () {
@@ -24,7 +25,8 @@ test('new cities are seeded with coordinates and correct countries', function ()
 
     $byName = $cities->keyBy('city');
 
-    expect($byName['London']->lat)->toBeFloat()->and($byName['London']->lng)->toBeFloat();
+    // A raw query: SQLite returns these as floats, Postgres as numeric strings (the City model casts them)
+    expect($byName['London']->lat)->toBeNumeric()->and($byName['London']->lng)->toBeNumeric();
     expect($byName['London']->continent)->toBe('Europe');
 
     expect($byName['Edinburgh']->continent)->toBe('Europe');
@@ -112,4 +114,11 @@ test('scandinavian city connections form correct chain', function () {
     expect($hasConnection($stockholm, $helsinki))->toBeTrue();
     expect($hasConnection($helsinki, $stpete))->toBeTrue();
     expect($hasConnection($stockholm, $gdansk))->toBeTrue();
+});
+
+test('scheduled jobs hold their overlap locks for minutes, not a day', function () {
+    $locked = collect(app(Schedule::class)->events())->filter->withoutOverlapping;
+
+    expect($locked)->not->toBeEmpty()
+        ->and($locked->every(fn ($event) => $event->expiresAt <= 30))->toBeTrue();
 });
