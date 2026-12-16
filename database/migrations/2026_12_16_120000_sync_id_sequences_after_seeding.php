@@ -4,10 +4,10 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The seed migrations insert their rows with fixed ids (skills 1, 2, 3 …). SQLite always numbers the
- * next row after the highest id, but Postgres counts with a separate sequence that fixed ids don't move,
+ * The seed migrations insert their rows with fixed ids (skills 1, 2, 3 …). MySQL and SQLite always
+ * number the next row after the highest id, but Postgres counts with a separate sequence that fixed ids don't move,
  * so the next skill, role or item added without an id would clash with id 1 and fail. On Postgres this
- * moves every id sequence past the rows already there. Elsewhere (SQLite on Forge) it does nothing.
+ * moves every id sequence past the rows already there. Elsewhere (MySQL on Forge, SQLite locally) it does nothing.
  *
  * A seed migration added after this one that also uses fixed ids needs the same step at its end.
  */

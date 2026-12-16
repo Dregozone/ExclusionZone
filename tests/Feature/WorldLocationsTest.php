@@ -25,7 +25,7 @@ test('new cities are seeded with coordinates and correct countries', function ()
 
     $byName = $cities->keyBy('city');
 
-    // A raw query: SQLite returns these as floats, Postgres as numeric strings (the City model casts them)
+    // A raw query: drivers differ (floats on SQLite, numeric strings on Postgres); the City model casts them
     expect($byName['London']->lat)->toBeNumeric()->and($byName['London']->lng)->toBeNumeric();
     expect($byName['London']->continent)->toBe('Europe');
 

@@ -40,7 +40,7 @@ class TrackPdaAlerts
     /**
      * Achievements unlocked since the survivor last opened them. wherePivot is called on the relation
      * itself: inside when() it would reach the plain query builder, which reads it as a where on a
-     * column called "pivot" (an error on Postgres, and always 0 on SQLite).
+     * column called "pivot": an unknown-column error on MySQL and Postgres, and always 0 on SQLite.
      */
     private function unseenAchievements(User $user): int
     {
