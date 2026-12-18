@@ -126,6 +126,11 @@ test('the city menu toasts each new achievement once and the PDA lists locked, u
 
     $this->post(route('pda-alerts.seen', 'achievements'))->assertNoContent();
     expect(app(TrackPdaAlerts::class)->counts($user->fresh())['achievements'])->toBe(0);
+
+    // One unlocked after they were last seen counts again
+    $this->travel(1)->minute();
+    app(AwardAchievement::class)->award($user, Achievement::query()->where('key', 'visit_every_city')->firstOrFail());
+    expect(app(TrackPdaAlerts::class)->counts($user->fresh())['achievements'])->toBe(1);
 });
 
 test('a title from an achievement can be picked and shows in radio and high scores', function () {
