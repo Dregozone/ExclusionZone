@@ -57,6 +57,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('dashboard/brain-scorcher', [GameActionController::class, 'feedBrainScorcher'])->name('brain-scorcher.store');
     Route::post('dashboard/library', [GameActionController::class, 'studyAtLibrary'])->name('library.store');
     Route::post('dashboard/eat', [GameActionController::class, 'eat'])->name('food.eat');
+    Route::post('dashboard/boss-contracts/{bossContract}/join', [GameActionController::class, 'joinBossContract'])->name('boss-contracts.join');
     Route::post('dashboard/world-events/{worldEvent}/supply-drop', [GameActionController::class, 'searchSupplyDrop'])->name('world-events.search-supply-drop');
     Route::post('dashboard/trouble/attack', [GameActionController::class, 'attackTrouble'])->name('trouble.attack');
     Route::post('dashboard/trouble/buy-in', [GameActionController::class, 'buyWayPastTrouble'])->name('trouble.buy-in');

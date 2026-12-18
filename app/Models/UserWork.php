@@ -56,6 +56,7 @@ class UserWork extends Model
         'last_cycle_summary',
         'enemy_id',
         'enemy_health',
+        'boss_contract_id',
     ];
 
     protected function casts(): array
@@ -103,6 +104,14 @@ class UserWork extends Model
     public function offeredItem(): BelongsTo
     {
         return $this->belongsTo(Item::class, 'offered_item_id')->withTrashed();
+    }
+
+    /**
+     * The boss contract a fight is part of, when the enemy is a boss whose health is shared.
+     */
+    public function bossContract(): BelongsTo
+    {
+        return $this->belongsTo(BossContract::class);
     }
 
     /**

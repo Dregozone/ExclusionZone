@@ -395,7 +395,7 @@
                             @php($enemy = $active_work['enemy'])
                             <div class="ez-card ez-heat p-4 text-sm text-ez-muted" data-work-live="enemy" data-test="work-enemy">
                                 <div class="flex flex-wrap items-baseline justify-between gap-2">
-                                    <p class="font-medium text-red-300">Fighting: {{ $enemy['name'] }}</p>
+                                    <p class="font-medium text-red-300">{{ ($enemy['is_boss'] ?? false) ? 'Boss contract' : 'Fighting' }}: {{ $enemy['name'] }}</p>
                                     <p class="font-mono text-xs">{{ $enemy['health'] }} / {{ $enemy['maximum'] }} health</p>
                                 </div>
                                 <div class="ez-meter mt-2" aria-hidden="true">
@@ -563,6 +563,69 @@
                 </div>
 
                 <x-zone.world-events :events="$world_events" :show-area="false" />
+
+                {{-- Kill board: a boss under contract in this city, who is hurting it most, and recent kills --}}
+                @if ($kill_board['contract'] || $kill_board['recent_kills']->isNotEmpty())
+                    <section class="ez-card ez-heat p-4" aria-labelledby="kill-board-heading" data-test="kill-board">
+                        <div class="flex flex-wrap items-baseline justify-between gap-2">
+                            <h2 id="kill-board-heading" class="ez-label !text-red-300">Kill board · Combat contract</h2>
+                            @if ($contract = $kill_board['contract'])
+                                <p class="font-mono text-[11px] text-ez-muted">Open until {{ $contract->ends_at->format('D H:i') }}</p>
+                            @endif
+                        </div>
+
+                        @if ($contract = $kill_board['contract'])
+                            <div class="mt-3 grid gap-4 md:grid-cols-[1.2fr_1fr]">
+                                <div>
+                                    <p class="text-lg font-semibold text-ez-ink" data-test="kill-board-boss">{{ $contract->enemy->name }} <span class="font-mono text-xs font-normal text-ez-muted">Lv {{ $contract->enemy->level }} · {{ $contract->enemy->skill_key === 'combat_ranged' ? 'Ranged' : 'Melee' }}</span></p>
+                                    <p class="mt-1 text-sm text-ez-muted">{{ $contract->enemy->description }}</p>
+                                    <x-zone.meter
+                                        class="mt-3"
+                                        :label="__('Boss health')"
+                                        :value="$contract->health"
+                                        :maximum="$contract->max_health"
+                                        tone="danger"
+                                        data-test="kill-board-health"
+                                    />
+                                    <p class="mt-2 text-xs text-ez-muted">Every survivor fighting it wears down the same health. When it falls, everyone who hurt it gets XP and loot by their share of the damage, plus a roll on its rare drops.</p>
+                                    @if ($kill_board['own_damage'] > 0)
+                                        <p class="mt-2 text-xs text-emerald-300" data-test="kill-board-own-damage">You have dealt {{ number_format($kill_board['own_damage']) }} damage.</p>
+                                    @endif
+                                    <form method="POST" action="{{ route('boss-contracts.join', $contract) }}" class="mt-3">
+                                        @csrf
+                                        <flux:button type="submit" variant="danger" class="w-full sm:w-auto" :disabled="(bool) $active_work" data-test="kill-board-join">{{ $active_work ? 'Finish your current work to join' : 'Join the fight' }}</flux:button>
+                                    </form>
+                                </div>
+                                <div>
+                                    <h3 class="ez-label">Top damage</h3>
+                                    @if ($kill_board['top']->isEmpty())
+                                        <p class="mt-2 text-xs text-ez-muted">Nobody has drawn blood yet.</p>
+                                    @else
+                                        <ol class="mt-2 space-y-1 text-sm" data-test="kill-board-top">
+                                            @foreach ($kill_board['top'] as $contribution)
+                                                <li class="flex items-baseline justify-between gap-3">
+                                                    <span class="min-w-0 truncate text-ez-ink"><span class="font-mono text-xs text-ez-muted">{{ $loop->iteration }}.</span> {{ $contribution->user?->name }}</span>
+                                                    <span class="shrink-0 font-mono text-xs text-ez-muted">{{ number_format($contribution->damage) }}</span>
+                                                </li>
+                                            @endforeach
+                                        </ol>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
+
+                        @if ($kill_board['recent_kills']->isNotEmpty())
+                            <div class="mt-4 border-t border-zinc-800 pt-3">
+                                <h3 class="ez-label">Recent kills</h3>
+                                <ul class="mt-2 space-y-1 text-xs text-ez-muted" data-test="kill-board-recent">
+                                    @foreach ($kill_board['recent_kills'] as $kill)
+                                        <li>{{ $kill->enemy?->name }} fell {{ $kill->defeated_at->diffForHumans() }}@if ($top = $kill->contributions->first()), most damage by {{ $top->user?->name }} ({{ number_format($top->damage) }})@endif.</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+                    </section>
+                @endif
 
                 @if ($supply_drop)
                     <form method="POST" action="{{ route('world-events.search-supply-drop', $supply_drop['event']) }}" class="ez-card flex flex-wrap items-center justify-between gap-3 border-amber-400/50 p-4" data-test="supply-drop">
