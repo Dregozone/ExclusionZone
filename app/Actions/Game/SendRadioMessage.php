@@ -12,11 +12,12 @@ use Throwable;
 class SendRadioMessage
 {
     /**
-     * Post a message to channel 7, or with $local to the city the survivor stands in, and push it to everyone listening.
+     * Post a message to channel 7, with $local to the city the survivor stands in, or with $crew to their
+     * crew's private channel, and push it to everyone listening.
      *
      * @throws AuthorizationException
      */
-    public function __invoke(User $user, string $body, bool $local = false): RadioMessage
+    public function __invoke(User $user, string $body, bool $local = false, bool $crew = false): RadioMessage
     {
         $denialReason = $user->denialReasonForTask('chat_send');
 
@@ -31,8 +32,16 @@ class SendRadioMessage
         }
 
         $cityId = null;
+        $crewId = null;
 
-        if ($local) {
+        if ($crew) {
+            $crewId = $user->crewMembership()->value('crew_id');
+            $crewId = $crewId === null ? null : (int) $crewId;
+
+            if ($crewId === null) {
+                throw new AuthorizationException('You are not in a crew, so there is no crew channel to transmit on.');
+            }
+        } elseif ($local) {
             $cityId = $user->location()->value('city_id');
             $cityId = $cityId === null ? null : (int) $cityId;
 
@@ -44,7 +53,7 @@ class SendRadioMessage
         $body = trim($body);
         $this->ensureNotFlooding($user, $body);
 
-        $radioMessage = $user->radioMessages()->create(['body' => $body, 'city_id' => $cityId]);
+        $radioMessage = $user->radioMessages()->create(['body' => $body, 'city_id' => $cityId, 'crew_id' => $crewId]);
 
         RateLimiter::hit(self::rateLimitKey($user), 60);
 

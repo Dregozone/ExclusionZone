@@ -1,41 +1,37 @@
 <div class="flex h-full min-h-[300px] flex-col">
     <div class="flex shrink-0 items-center gap-2 border-b border-zinc-800/80 px-4 py-2">
         <div class="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.85)]" aria-hidden="true"></div>
-        @if ($this->canUseRadio && $this->localCity)
+        @if ($this->canUseRadio && ($this->localCity || $this->crew))
+            @php($radioChannels = array_filter([
+                'global' => 'Ch 7',
+                'local' => $this->localCity ? 'Local · '.$this->localCity->city : null,
+                'crew' => $this->crew ? 'Crew · ['.$this->crew->tag.']' : null,
+            ]))
             <div class="flex min-w-0 gap-1" role="tablist" aria-label="Radio channel">
-                <button
-                    type="button"
-                    role="tab"
-                    wire:click="tune('global')"
-                    aria-controls="radio-log"
-                    aria-selected="{{ $channel === 'global' ? 'true' : 'false' }}"
-                    @class([
-                        'shrink-0 rounded-sm border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500',
-                        'border-emerald-500/50 bg-emerald-900/30 text-emerald-300' => $channel === 'global',
-                        'border-zinc-800 text-zinc-500 hover:text-zinc-300' => $channel !== 'global',
-                    ])
-                    data-test="radio-channel-global"
-                >Ch 7</button>
-                <button
-                    type="button"
-                    role="tab"
-                    wire:click="tune('local')"
-                    aria-controls="radio-log"
-                    aria-selected="{{ $channel === 'local' ? 'true' : 'false' }}"
-                    @class([
-                        'min-w-0 truncate rounded-sm border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500',
-                        'border-emerald-500/50 bg-emerald-900/30 text-emerald-300' => $channel === 'local',
-                        'border-zinc-800 text-zinc-500 hover:text-zinc-300' => $channel !== 'local',
-                    ])
-                    data-test="radio-channel-local"
-                >Local · {{ $this->localCity->city }}</button>
+                @foreach ($radioChannels as $key => $label)
+                    <button
+                        type="button"
+                        role="tab"
+                        wire:click="tune('{{ $key }}')"
+                        aria-controls="radio-log"
+                        aria-selected="{{ $channel === $key ? 'true' : 'false' }}"
+                        @class([
+                            'rounded-sm border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500',
+                            'shrink-0' => $key !== 'local',
+                            'min-w-0 truncate' => $key === 'local',
+                            'border-emerald-500/50 bg-emerald-900/30 text-emerald-300' => $channel === $key,
+                            'border-zinc-800 text-zinc-500 hover:text-zinc-300' => $channel !== $key,
+                        ])
+                        data-test="radio-channel-{{ $key }}"
+                    >{{ $label }}</button>
+                @endforeach
             </div>
         @else
             <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-500">Channel 7 · Exclusion Net</p>
         @endif
         @if ($this->canUseRadio)
             <a
-                href="{{ route('radio.history', $channel === 'local' ? ['channel' => 'local'] : []) }}"
+                href="{{ route('radio.history', $channel === 'global' ? [] : ['channel' => $channel]) }}"
                 target="_blank"
                 rel="noopener"
                 class="ml-auto flex shrink-0 items-center gap-1 rounded border border-zinc-800 px-2 py-1 font-mono text-[9px] uppercase tracking-wide text-zinc-400 transition-colors hover:border-emerald-500/40 hover:text-emerald-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500"
@@ -71,7 +67,11 @@
                 <div class="flex h-full flex-col items-center justify-center py-10 text-center">
                     <p class="font-mono text-xs text-zinc-500">No transmissions detected.</p>
                     <p class="mt-1 font-mono text-xs text-zinc-500">
-                        {{ $channel === 'local' ? 'Only survivors in '.$this->localCity?->city.' hear this channel.' : 'Key the mic to break radio silence.' }}
+                        {{ match ($channel) {
+                            'local' => 'Only survivors in '.$this->localCity?->city.' hear this channel.',
+                            'crew' => 'Only your crew hears this channel.',
+                            default => 'Key the mic to break radio silence.',
+                        } }}
                     </p>
                 </div>
             @endforelse
@@ -94,7 +94,11 @@
                     wire:model="message"
                     maxlength="{{ \App\Models\RadioMessage::MAX_LENGTH }}"
                     autocomplete="off"
-                    placeholder="{{ $channel === 'local' ? 'Transmit to survivors in '.$this->localCity?->city.'…' : 'Transmit on channel 7…' }}"
+                    placeholder="{{ match ($channel) {
+                        'local' => 'Transmit to survivors in '.$this->localCity?->city.'…',
+                        'crew' => 'Transmit to your crew…',
+                        default => 'Transmit on channel 7…',
+                    } }}"
                     class="min-w-0 flex-1 rounded-sm border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-ez-phosphor placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/60"
                 />
                 <button

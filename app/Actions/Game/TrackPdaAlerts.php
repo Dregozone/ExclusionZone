@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * What is new on the survivor's PDA since they last looked: radio messages from other survivors,
  * trades that changed (such as a request, an accepted request or a new offer on the table), and on
- * the Jobs tab a newly finished daily contract, a newly unlocked story chapter or a job step ready to hand in where they stand. The
+ * the Jobs tab a newly finished daily contract, a newly unlocked story chapter or a job step ready to hand in where they stand,
+ * and on the Crew tab an invite waiting for an answer. The
  * PDA shows these as a red bell until the tab is opened.
  */
 class TrackPdaAlerts
@@ -22,10 +23,10 @@ class TrackPdaAlerts
     /**
      * The PDA tabs that raise alerts.
      */
-    public const TABS = ['radio', 'trade', 'contracts', 'achievements'];
+    public const TABS = ['radio', 'trade', 'contracts', 'achievements', 'crew'];
 
     /**
-     * @return array{radio: int, trade: int, contracts: int, achievements: int}
+     * @return array{radio: int, trade: int, contracts: int, achievements: int, crew: int}
      */
     public function counts(User $user): array
     {
@@ -36,6 +37,7 @@ class TrackPdaAlerts
             'achievements' => $user->achievements()
                 ->when($user->achievements_seen_at !== null, fn ($query) => $query->wherePivot('unlocked_at', '>', $user->achievements_seen_at))
                 ->count(),
+            'crew' => $user->crewInvites()->count(),
         ];
     }
 
@@ -85,7 +87,7 @@ class TrackPdaAlerts
     {
         return RadioMessage::query()
             ->visible()
-            ->audibleIn($user->location?->city_id)
+            ->audibleIn($user->location?->city_id, $user->crewMembership?->crew_id)
             ->where(fn (Builder $query) => $query->whereNull('user_id')->orWhere('user_id', '!=', $user->id))
             ->when($user->radio_seen_message_id !== null, fn (Builder $query) => $query->where('id', '>', $user->radio_seen_message_id))
             ->latest('id')

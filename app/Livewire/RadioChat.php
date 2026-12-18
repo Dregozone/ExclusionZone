@@ -6,6 +6,7 @@ use App\Actions\Game\SendRadioMessage;
 use App\Actions\Game\TrackPdaAlerts;
 use App\Livewire\Concerns\ModeratesRadioMessages;
 use App\Models\City;
+use App\Models\Crew;
 use App\Models\RadioMessage;
 use App\Models\User;
 use App\Models\UserMute;
@@ -24,7 +25,8 @@ class RadioChat extends Component
     public string $message = '';
 
     /**
-     * Which channel the radio is tuned to: channel 7 ('global') or the city the survivor stands in ('local').
+     * Which channel the radio is tuned to: channel 7 ('global'), the city the survivor stands in ('local')
+     * or their crew's private channel ('crew').
      */
     public string $channel = 'global';
 
@@ -40,7 +42,11 @@ class RadioChat extends Component
             return [];
         }
 
-        $channels = array_filter([RadioMessage::channelNameFor(null), $this->localCity === null ? null : RadioMessage::channelNameFor($this->localCity->id)]);
+        $channels = array_filter([
+            RadioMessage::channelNameFor(null),
+            $this->localCity === null ? null : RadioMessage::channelNameFor($this->localCity->id),
+            $this->crew === null ? null : RadioMessage::crewChannelNameFor($this->crew->id),
+        ]);
 
         return collect($channels)
             ->flatMap(fn (string $channel): array => [
@@ -59,9 +65,22 @@ class RadioChat extends Component
         return $this->player()->location()->with('city:id,city')->first()?->city;
     }
 
+    /**
+     * The crew whose private channel the survivor can hear.
+     */
+    #[Computed]
+    public function crew(): ?Crew
+    {
+        return $this->player()->crewMembership()->with('crew:id,name,tag')->first()?->crew;
+    }
+
     public function tune(string $channel): void
     {
-        $this->channel = $channel === 'local' && $this->localCity !== null ? 'local' : 'global';
+        $this->channel = match (true) {
+            $channel === 'local' && $this->localCity !== null => 'local',
+            $channel === 'crew' && $this->crew !== null => 'crew',
+            default => 'global',
+        };
         $this->resetErrorBag();
         unset($this->messages);
     }
@@ -93,9 +112,15 @@ class RadioChat extends Component
             return collect();
         }
 
+        $crewId = $this->tunedCrewId();
+
         return RadioMessage::query()
             ->visible()
-            ->onChannel($this->tunedCityId())
+            ->when(
+                $crewId !== null,
+                fn ($query) => $query->onCrewChannel($crewId),
+                fn ($query) => $query->onChannel($this->tunedCityId()),
+            )
             ->with(['user:id,name,role_id,premium_active,display_title', ...array_map(fn (string $relation): string => "user.{$relation}", User::NAMEPLATE_RELATIONS)])
             ->latest('id')
             ->limit(self::RECENT_MESSAGE_LIMIT)
@@ -111,7 +136,7 @@ class RadioChat extends Component
         ]);
 
         try {
-            $sendRadioMessage($this->player(), $this->message, local: $this->tunedCityId() !== null);
+            $sendRadioMessage($this->player(), $this->message, local: $this->tunedCityId() !== null, crew: $this->tunedCrewId() !== null);
         } catch (AuthorizationException $exception) {
             $this->addError('message', $exception->getMessage());
             unset($this->activeMute);
@@ -146,6 +171,14 @@ class RadioChat extends Component
     private function tunedCityId(): ?int
     {
         return $this->channel === 'local' ? $this->localCity?->id : null;
+    }
+
+    /**
+     * The crew whose channel the radio is tuned to, or null on a public channel.
+     */
+    private function tunedCrewId(): ?int
+    {
+        return $this->channel === 'crew' ? $this->crew?->id : null;
     }
 
     private function player(): User

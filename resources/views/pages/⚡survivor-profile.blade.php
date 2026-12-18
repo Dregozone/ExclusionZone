@@ -13,7 +13,7 @@ new class extends Component
 
     public function mount(User $user): void
     {
-        $this->user = $user->load(['skills.skill', 'location.city.country']);
+        $this->user = $user->load(['skills.skill', 'location.city.country', 'crewMembership.crew:id,name,tag']);
     }
 
     public function rendering($view): void
@@ -57,6 +57,9 @@ new class extends Component
             <h1 class="ez-display mt-2 text-5xl text-ez-ink sm:text-7xl" data-test="profile-name">{{ $user->name }}</h1>
             <p class="mt-3 text-sm text-ez-muted">
                 In the Zone since {{ $user->created_at->format('F Y') }}
+                @if ($profileCrew = $user->crewMembership?->crew)
+                    · <a href="{{ route('crews.show', $profileCrew) }}" wire:navigate class="text-violet-300 hover:underline" data-test="profile-crew">[{{ $profileCrew->tag }}] {{ $profileCrew->name }}</a>
+                @endif
                 @if ($user->show_city_on_profile && $user->location?->city)
                     · <span data-test="profile-city">now in {{ $user->location->city->city }}, {{ $user->location->city->country?->country }}</span>
                 @endif
