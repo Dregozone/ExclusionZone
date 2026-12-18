@@ -30,7 +30,7 @@ class BuildCityMenuData
     /**
      * PDA tabs that are built only when the survivor first opens them, so the city menu stays small.
      */
-    public const LAZY_PDA_TABS = ['skills', 'pack', 'gear', 'bazaar', 'contracts', 'achievements', 'premium'];
+    public const LAZY_PDA_TABS = ['skills', 'pack', 'gear', 'bazaar', 'contracts', 'achievements', 'crew', 'premium'];
 
     /**
      * @return array<string, mixed>
@@ -64,6 +64,10 @@ class BuildCityMenuData
                     'contractStreak' => app(TrackDailyContracts::class)->streakFor($user),
                 ],
                 'achievements' => ['achievements' => $this->achievementsFor($user)],
+                'crew' => [
+                    'crew' => $user->crewMembership()->with('crew')->first()?->crew?->loadCount('memberships'),
+                    'crewInvites' => $user->crewInvites()->with(['crew' => fn ($query) => $query->withCount('memberships'), 'inviter:id,name'])->latest('id')->get(),
+                ],
                 'premium' => [
                     'cosmetics' => PremiumCosmetic::query()
                         ->orderBy('cosmetic_type')

@@ -67,6 +67,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('dashboard/gear/repair', [GameActionController::class, 'repairGear'])->name('gear.repair');
     Route::post('dashboard/bazaar/sell', [GameActionController::class, 'sellToBazaar'])->name('bazaar.sell');
     Route::post('dashboard/bazaar/buy', [GameActionController::class, 'buyFromBazaar'])->name('bazaar.buy');
+    Route::post('dashboard/crew-invites/{crewInvite}/accept', [GameActionController::class, 'acceptCrewInvite'])->name('crew-invites.accept');
+    Route::post('dashboard/crew-invites/{crewInvite}/decline', [GameActionController::class, 'declineCrewInvite'])->name('crew-invites.decline');
     Route::get('dashboard/pda-alerts', [PdaAlertController::class, 'index'])->name('pda-alerts.index');
     Route::get('dashboard/pda/{tab}', [PdaTabController::class, 'show'])->whereIn('tab', BuildCityMenuData::LAZY_PDA_TABS)->name('pda-tabs.show');
     Route::post('dashboard/pda-alerts/{tab}/seen', [PdaAlertController::class, 'markSeen'])->whereIn('tab', TrackPdaAlerts::TABS)->name('pda-alerts.seen');
@@ -83,6 +85,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('dashboard/quest-steps/{questStep}/interact', [QuestController::class, 'interact'])->name('quest-step.interact');
     Route::livewire('radio/history', RadioHistory::class)->name('radio.history');
     Route::livewire('survivors/{user}', 'pages::survivor-profile')->name('survivors.show');
+    Route::livewire('crew', 'pages::crew')->name('crew.mine');
+    Route::livewire('crews/{crew}', 'pages::crew')->name('crews.show');
     Route::livewire('feedback', Feedback::class)->name('feedback');
 
     Route::middleware('admin')->group(function () {

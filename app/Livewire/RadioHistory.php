@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Livewire\Concerns\ModeratesRadioMessages;
 use App\Models\City;
+use App\Models\Crew;
 use App\Models\RadioMessage;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -18,7 +19,7 @@ class RadioHistory extends Component
     use ModeratesRadioMessages;
 
     /**
-     * Which channel the log shows: channel 7 ('global'), the survivor's own city ('local'), or for
+     * Which channel the log shows: channel 7 ('global'), the survivor's own city ('local'), their crew ('crew'), or for
      * moderators every channel at once ('all') so local channels are moderated too.
      */
     #[Url]
@@ -43,8 +44,15 @@ class RadioHistory extends Component
         return array_filter([
             'global' => 'Channel 7',
             'local' => $this->localCity === null ? null : 'Local · '.$this->localCity->city,
+            'crew' => $this->crew === null ? null : 'Crew · ['.$this->crew->tag.']',
             'all' => $this->canHideMessages ? 'All channels' : null,
         ]);
+    }
+
+    #[Computed]
+    public function crew(): ?Crew
+    {
+        return $this->moderator()->crewMembership()->with('crew:id,name,tag')->first()?->crew;
     }
 
     #[Computed]
@@ -65,8 +73,9 @@ class RadioHistory extends Component
 
         return RadioMessage::query()
             ->visible()
-            ->when($channel !== 'all', fn ($query) => $query->onChannel($channel === 'local' ? $this->localCity?->id : null))
-            ->with(['user:id,name,role_id,premium_active,display_title', 'city:id,city', ...array_map(fn (string $relation): string => "user.{$relation}", User::NAMEPLATE_RELATIONS)])
+            ->when($channel === 'crew', fn ($query) => $query->onCrewChannel($this->crew->id))
+            ->when(! in_array($channel, ['all', 'crew'], true), fn ($query) => $query->onChannel($channel === 'local' ? $this->localCity?->id : null))
+            ->with(['user:id,name,role_id,premium_active,display_title', 'city:id,city', 'crew:id,tag', ...array_map(fn (string $relation): string => "user.{$relation}", User::NAMEPLATE_RELATIONS)])
             ->where('created_at', '>=', today())
             ->oldest('id')
             ->get();
@@ -79,7 +88,11 @@ class RadioHistory extends Component
      */
     public function getListeners(): array
     {
-        return collect([RadioMessage::channelNameFor(null), $this->localCity === null ? null : RadioMessage::channelNameFor($this->localCity->id)])
+        return collect([
+            RadioMessage::channelNameFor(null),
+            $this->localCity === null ? null : RadioMessage::channelNameFor($this->localCity->id),
+            $this->crew === null ? null : RadioMessage::crewChannelNameFor($this->crew->id),
+        ])
             ->filter()
             ->flatMap(fn (string $channel): array => [
                 "echo-private:{$channel},RadioMessageSent" => 'refreshMessages',
