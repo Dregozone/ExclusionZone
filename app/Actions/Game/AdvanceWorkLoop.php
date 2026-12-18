@@ -242,6 +242,10 @@ class AdvanceWorkLoop
 
     private function reasonLoopCannotContinue(User $user, UserWork $work): ?string
     {
+        if ($work->boss_contract_id !== null && ! ($work->bossContract()->first()?->isActive() ?? false)) {
+            return 'The combat contract is closed.';
+        }
+
         $denialReason = $user->denialReasonForTask('city_action_perform');
 
         if ($denialReason !== null) {

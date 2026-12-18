@@ -8,6 +8,7 @@ use App\Actions\Game\DealWithTrouble;
 use App\Actions\Game\EatFood;
 use App\Actions\Game\EquipItem;
 use App\Actions\Game\EquipPremiumCosmetic;
+use App\Actions\Game\FightBossContract;
 use App\Actions\Game\GuideFirstDay;
 use App\Actions\Game\MaintainGear;
 use App\Actions\Game\QueueNextAction;
@@ -28,6 +29,7 @@ use App\Http\Requests\StudyAtLibraryRequest;
 use App\Http\Requests\TravelRequest;
 use App\Http\Requests\UnequipItemRequest;
 use App\Http\Requests\UseMedicalItemRequest;
+use App\Models\BossContract;
 use App\Models\City;
 use App\Models\CityAction;
 use App\Models\Item;
@@ -72,6 +74,18 @@ class GameActionController extends Controller
         }
 
         return to_route('dashboard')->with('status', 'Work started. It pays out every '.max(10, $work->duration_seconds).' seconds and repeats until you stop it.');
+    }
+
+    public function joinBossContract(Request $request, BossContract $bossContract, FightBossContract $fightBossContract): RedirectResponse
+    {
+        try {
+            $this->authorizeTask($request, 'city_action_perform');
+            $fightBossContract->join($request->user(), $bossContract);
+        } catch (AuthorizationException $exception) {
+            return back()->with('toast', $this->dangerToast($exception->getMessage()));
+        }
+
+        return to_route('dashboard')->with('status', "You joined the fight against the {$bossContract->enemy->name}. One round is fought every cycle, and every point of damage you do earns you a share of the spoils.");
     }
 
     public function feedBrainScorcher(FeedBrainScorcherRequest $request, StartUserWork $startUserWork): RedirectResponse

@@ -39,6 +39,7 @@ class FightEnemy
         }
 
         return Enemy::query()
+            ->ordinary()
             ->where('city_id', $action->city_id)
             ->where('skill_key', $action->skill_key)
             ->whereBetween('level', [max(1, $action->min_level - Enemy::LEVEL_BAND), max(1, $action->min_level)])
@@ -71,6 +72,10 @@ class FightEnemy
      */
     public function round(User $user, UserWork $work): ?array
     {
+        if ($work->boss_contract_id !== null) {
+            return app(FightBossContract::class)->round($user, $work);
+        }
+
         $enemy = $work->enemy ?? $this->engage($work, $this->chooseEnemy($work->cityAction));
 
         if ($enemy === null) {
@@ -78,16 +83,8 @@ class FightEnemy
         }
 
         $skillProgress = $this->performCityAction->authorize($user, $work->cityAction);
-        $weapon = $user->heldWeapon();
-        $damageDealt = $this->lands($this->survivorHitChancePercent($skillProgress->level, $enemy))
-            ? $this->survivorDamage($user, $skillProgress->level, $weapon)
-            : 0;
+        ['damage' => $damageDealt, 'text' => $strike] = $this->survivorStrike($user, $skillProgress->level, $enemy);
         $enemyHealth = max(0, ($work->enemy_health ?? $enemy->health) - $damageDealt);
-        $strike = match (true) {
-            $damageDealt === 0 => 'you missed',
-            $weapon === null => "you hit for {$damageDealt}",
-            default => "you hit for {$damageDealt} with your {$weapon->name}",
-        };
 
         if ($enemyHealth === 0) {
             $levelsGained = $this->performCityAction->applyExperience($skillProgress, $enemy->xp_reward);
@@ -109,10 +106,7 @@ class FightEnemy
         }
 
         $work->enemy_health = $enemyHealth;
-        $damageTaken = $this->lands($this->enemyHitChancePercent($enemy, $skillProgress->level, $user->wornArmour()))
-            ? $this->enemyDamage($enemy, $skillProgress->level)
-            : 0;
-        $retort = $damageTaken === 0 ? 'it missed you' : "it hit you for {$damageTaken}";
+        ['damage' => $damageTaken, 'text' => $retort] = $this->enemyStrike($user, $skillProgress->level, $enemy);
 
         if ($this->trackSurvivalNeeds->harm($user, $damageTaken, HarmCause::Combat)) {
             return [
@@ -135,6 +129,42 @@ class FightEnemy
             'summary' => "Fighting the {$enemy->name}: {$strike}, {$retort}. It has {$enemyHealth}/{$enemy->health} health left.",
             'xp' => 0,
         ];
+    }
+
+    /**
+     * The survivor swings at the enemy: whether the blow lands, how hard, and how to say so.
+     *
+     * @return array{damage: int, text: string}
+     */
+    public function survivorStrike(User $user, int $skillLevel, Enemy $enemy): array
+    {
+        $weapon = $user->heldWeapon();
+        $damage = $this->lands($this->survivorHitChancePercent($skillLevel, $enemy))
+            ? $this->survivorDamage($user, $skillLevel, $weapon)
+            : 0;
+
+        return [
+            'damage' => $damage,
+            'text' => match (true) {
+                $damage === 0 => 'you missed',
+                $weapon === null => "you hit for {$damage}",
+                default => "you hit for {$damage} with your {$weapon->name}",
+            },
+        ];
+    }
+
+    /**
+     * The enemy strikes back: whether its blow lands and how much of it gets through.
+     *
+     * @return array{damage: int, text: string}
+     */
+    public function enemyStrike(User $user, int $skillLevel, Enemy $enemy): array
+    {
+        $damage = $this->lands($this->enemyHitChancePercent($enemy, $skillLevel, $user->wornArmour()))
+            ? $this->enemyDamage($enemy, $skillLevel)
+            : 0;
+
+        return ['damage' => $damage, 'text' => $damage === 0 ? 'it missed you' : "it hit you for {$damage}"];
     }
 
     /**
@@ -284,7 +314,7 @@ class FightEnemy
             ->all();
     }
 
-    private function fleeAtHealth(): int
+    public function fleeAtHealth(): int
     {
         return (int) config('combat.flee_at_health');
     }

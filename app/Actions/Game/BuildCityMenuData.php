@@ -139,7 +139,7 @@ class BuildCityMenuData
         $fightEnemy = app(FightEnemy::class);
         $enemiesBySkill = $city === null
             ? collect()
-            : Enemy::query()->whereBelongsTo($city)->orderBy('name')->get()->groupBy('skill_key')->map(
+            : Enemy::query()->ordinary()->whereBelongsTo($city)->orderBy('name')->get()->groupBy('skill_key')->map(
                 fn (Collection $enemies): Collection => $enemies
                     ->map(fn (Enemy $enemy): array => ['name' => $enemy->name, 'level' => $enemy->level, ...$fightEnemy->odds($user, $enemy)]),
             );
@@ -203,6 +203,7 @@ class BuildCityMenuData
             'weather' => $city?->weather,
             'local_event' => $this->localEventFor($city?->weather, $city?->trouble_chance_pct),
             'world_events' => $worldEvents = WorldEvent::affecting($city?->id),
+            'kill_board' => app(FightBossContract::class)->boardFor($city, $user),
             'supply_drop' => $this->supplyDropFor($user, $worldEvents),
             'survivors_here' => app(FindSurvivorsHere::class)($user, $city),
             'hooks' => collect([
@@ -602,7 +603,8 @@ class BuildCityMenuData
                 'name' => $activeWork->enemy->name,
                 'description' => $activeWork->enemy->description,
                 'health' => $activeWork->enemy_health ?? $activeWork->enemy->health,
-                'maximum' => $activeWork->enemy->health,
+                'maximum' => $activeWork->bossContract?->max_health ?? $activeWork->enemy->health,
+                'is_boss' => $activeWork->boss_contract_id !== null,
                 ...app(FightEnemy::class)->odds($user, $activeWork->enemy),
             ],
         ];
