@@ -60,7 +60,7 @@ class MarketBoard extends Component
             ->forSale()
             ->with('item', 'city:id,city', 'seller:id,name')
             ->where('seller_id', '!=', $this->player()->id)
-            ->when(trim($this->search) !== '', fn ($query) => $query->whereHas('item', fn ($items) => $items->where('name', 'like', '%'.trim($this->search).'%')))
+            ->when(trim($this->search) !== '', fn ($query) => $query->whereHas('item', fn ($items) => $items->whereLike('name', '%'.trim($this->search).'%')))
             ->when(ItemRarity::tryFrom($this->rarity), fn ($query, ItemRarity $rarity) => $query->whereHas('item', fn ($items) => $items->where('rarity', $rarity)))
             ->when($this->sameContinentOnly, fn ($query) => $query->where('continent', $this->continent))
             ->orderBy('price')
