@@ -3,7 +3,7 @@
         <div>
             <p class="ez-label !text-amber-400">{{ __('Admin console') }}</p>
             <flux:heading size="xl" class="ez-display !text-4xl !font-normal sm:!text-5xl">{{ __('Manage Enemies') }}</flux:heading>
-            <flux:text class="mt-1">{{ __('Create, edit, and soft-delete the enemies survivors fight. City actions using an enemy\'s combat skill in its city start a fight with it.') }}</flux:text>
+            <flux:text class="mt-1">{{ __('Create, edit, and soft-delete the enemies survivors fight. City actions using an enemy\'s combat skill in its city start a fight with it. Bosses only turn up through a combat contract, opened on a schedule or from this page.') }}</flux:text>
         </div>
         <flux:button wire:click="create" variant="primary" icon="plus">{{ __('New Enemy') }}</flux:button>
     </div>
@@ -53,7 +53,8 @@
                 <div class="grid gap-5 sm:grid-cols-3">
                     <flux:field>
                         <flux:label>{{ __('Health') }}</flux:label>
-                        <flux:input type="number" wire:model="health" min="1" max="1000" />
+                        <flux:input type="number" wire:model="health" min="1" :max="$is_boss ? \App\Livewire\Admin\ManageEnemies::MAX_BOSS_HEALTH : \App\Livewire\Admin\ManageEnemies::MAX_HEALTH" />
+                        <flux:description>{{ __('A boss\'s health is shared by every survivor fighting it.') }}</flux:description>
                         <flux:error name="health" />
                     </flux:field>
 
@@ -99,6 +100,13 @@
                         <flux:error name="xp_reward" />
                     </flux:field>
                 </div>
+
+                <flux:field variant="inline">
+                    <flux:checkbox wire:model.live="is_boss" />
+                    <flux:label>{{ __('Boss') }}</flux:label>
+                    <flux:description>{{ __('Never met in everyday fights. A combat contract puts it in its city for a limited time; everyone who hurts it shares its loot by damage dealt, and rolls its rare drops.') }}</flux:description>
+                    <flux:error name="is_boss" />
+                </flux:field>
 
                 <flux:field>
                     <flux:label>{{ __('Description') }}</flux:label>
@@ -149,6 +157,51 @@
                     </div>
                 </div>
 
+                @if ($is_boss)
+                    <div class="ez-card p-4" data-test="rare-loot-editor">
+                        <div class="mb-3 flex items-center justify-between gap-4">
+                            <div>
+                                <flux:heading size="sm">{{ __('Rare drops') }}</flux:heading>
+                                <flux:text class="mt-1 text-xs">{{ __('Every survivor who hurt the boss rolls each entry once when it falls.') }}</flux:text>
+                            </div>
+                            <flux:button wire:click="addRareLoot" variant="ghost" size="sm" icon="plus">{{ __('Add Rare Drop') }}</flux:button>
+                        </div>
+
+                        <div class="space-y-3">
+                            @forelse ($rare_loot as $index => $entry)
+                                <div wire:key="rare-loot-{{ $index }}" class="grid items-start gap-4 sm:grid-cols-[1fr_8rem_8rem_auto]">
+                                    <flux:field>
+                                        <flux:label>{{ __('Item') }}</flux:label>
+                                        <flux:select wire:model="rare_loot.{{ $index }}.item_key" placeholder="{{ __('Select an item…') }}" searchable>
+                                            <flux:select.option value="">{{ __('Select an item…') }}</flux:select.option>
+                                            @foreach ($this->items as $item)
+                                                <flux:select.option value="{{ $item->key }}">{{ $item->name }}</flux:select.option>
+                                            @endforeach
+                                        </flux:select>
+                                        <flux:error name="rare_loot.{{ $index }}.item_key" />
+                                    </flux:field>
+
+                                    <flux:field>
+                                        <flux:label>{{ __('Chance %') }}</flux:label>
+                                        <flux:input type="number" wire:model="rare_loot.{{ $index }}.chance_percent" min="1" max="100" />
+                                        <flux:error name="rare_loot.{{ $index }}.chance_percent" />
+                                    </flux:field>
+
+                                    <flux:field>
+                                        <flux:label>{{ __('Quantity') }}</flux:label>
+                                        <flux:input type="number" wire:model="rare_loot.{{ $index }}.quantity" min="1" />
+                                        <flux:error name="rare_loot.{{ $index }}.quantity" />
+                                    </flux:field>
+
+                                    <flux:button wire:click="removeRareLoot({{ $index }})" variant="ghost" size="sm" icon="trash" class="text-red-500 hover:text-red-600 sm:mt-7">{{ __('Remove') }}</flux:button>
+                                </div>
+                            @empty
+                                <flux:text class="text-sm">{{ __('No rare drops.') }}</flux:text>
+                            @endforelse
+                        </div>
+                    </div>
+                @endif
+
                 <div class="flex gap-3">
                     <flux:button type="submit" variant="primary">{{ $editingId ? __('Update Enemy') : __('Create Enemy') }}</flux:button>
                     <flux:button wire:click="cancel" variant="ghost">{{ __('Cancel') }}</flux:button>
@@ -157,9 +210,14 @@
         </div>
     @endif
 
-    <div class="mb-4 flex items-center gap-3">
+    <div class="mb-4 flex flex-wrap items-center gap-3">
         <flux:checkbox wire:model.live="showTrashed" id="showTrashed" />
         <label for="showTrashed" class="cursor-pointer text-sm text-zinc-600 dark:text-zinc-400">{{ __('Show deleted enemies') }}</label>
+        <div class="ml-auto flex items-center gap-2">
+            <label for="contract_hours" class="text-sm text-zinc-600 dark:text-zinc-400">{{ __('New contracts last') }}</label>
+            <flux:input type="number" id="contract_hours" wire:model="contract_hours" min="1" max="168" class="!w-20" size="sm" />
+            <span class="text-sm text-zinc-600 dark:text-zinc-400">{{ __('hours') }}</span>
+        </div>
     </div>
 
     <div class="ez-panel overflow-hidden">
@@ -181,6 +239,12 @@
                     <tr wire:key="enemy-{{ $enemy->id }}" class="{{ $enemy->deleted_at ? 'opacity-50' : '' }}">
                         <td class="px-4 py-3 font-medium text-zinc-900 dark:text-white">
                             {{ $enemy->name }}
+                            @if ($enemy->is_boss)
+                                <span class="ml-2 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" data-test="boss-badge-{{ $enemy->key }}">{{ __('Boss') }}</span>
+                            @endif
+                            @if ($contract = $this->openContracts->get($enemy->id))
+                                <span class="mt-1 block text-xs font-normal text-zinc-500 dark:text-zinc-400">{{ __('Contract open: :health / :max health, until :time', ['health' => $contract->health, 'max' => $contract->max_health, 'time' => $contract->ends_at->format('D H:i')]) }}</span>
+                            @endif
                             @if ($enemy->deleted_at)
                                 <span class="ml-2 inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">{{ __('Deleted') }}</span>
                             @endif
@@ -195,6 +259,13 @@
                             @if ($enemy->deleted_at)
                                 <flux:button size="sm" wire:click="restore({{ $enemy->id }})" wire:confirm="{{ __('Restore this enemy?') }}" variant="ghost" icon="arrow-path">{{ __('Restore') }}</flux:button>
                             @else
+                                @if ($enemy->is_boss)
+                                    @if ($contract = $this->openContracts->get($enemy->id))
+                                        <flux:button size="sm" wire:click="closeContract({{ $contract->id }})" wire:confirm="{{ __('Close this contract now? Nobody is paid.') }}" variant="ghost" icon="x-circle">{{ __('Close contract') }}</flux:button>
+                                    @else
+                                        <flux:button size="sm" wire:click="openContract({{ $enemy->id }})" variant="ghost" icon="megaphone">{{ __('Open contract') }}</flux:button>
+                                    @endif
+                                @endif
                                 <flux:button size="sm" wire:click="edit({{ $enemy->id }})" variant="ghost" icon="pencil">{{ __('Edit') }}</flux:button>
                                 <flux:button size="sm" wire:click="delete({{ $enemy->id }})" wire:confirm="{{ __('Soft-delete this enemy?') }}" variant="ghost" icon="trash">{{ __('Delete') }}</flux:button>
                             @endif

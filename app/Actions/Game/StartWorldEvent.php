@@ -2,10 +2,8 @@
 
 namespace App\Actions\Game;
 
-use App\Events\RadioMessageSent;
 use App\Models\City;
 use App\Models\CityAction;
-use App\Models\RadioMessage;
 use App\Models\User;
 use App\Models\WorldEvent;
 use App\WorldEventType;
@@ -119,15 +117,6 @@ class StartWorldEvent
 
     private function announce(string $body): void
     {
-        $bulletin = RadioMessage::query()->create([
-            'user_id' => null,
-            'body' => $body,
-            'is_announcement' => true,
-        ]);
-
-        // broadcast() sends when its pending broadcast is destroyed, so that has to happen inside rescue().
-        rescue(function () use ($bulletin): void {
-            broadcast(new RadioMessageSent($bulletin));
-        }, report: false);
+        app(AnnounceOnRadio::class)($body);
     }
 }
