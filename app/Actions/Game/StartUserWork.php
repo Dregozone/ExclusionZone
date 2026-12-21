@@ -4,6 +4,7 @@ namespace App\Actions\Game;
 
 use App\ActivityType;
 use App\Models\ActivityEvent;
+use App\Models\BossContract;
 use App\Models\City;
 use App\Models\CityAction;
 use App\Models\Item;
@@ -28,9 +29,11 @@ class StartUserWork
     ) {}
 
     /**
+     * Start a city action's work loop. With a boss contract, the loop fights that boss instead of whatever enemy turns up.
+     *
      * @throws AuthorizationException
      */
-    public function forCityAction(User $user, CityAction $action): UserWork
+    public function forCityAction(User $user, CityAction $action, ?BossContract $bossContract = null): UserWork
     {
         $user->loadMissing('location.city', 'skills.skill');
 
@@ -39,7 +42,7 @@ class StartUserWork
         $this->trackSurvivalNeeds->rest($user);
 
         $skillProgress = $this->performCityAction->authorize($user, $action);
-        $enemy = $this->fightEnemy->chooseEnemy($action);
+        $enemy = $bossContract?->enemy ?? $this->fightEnemy->chooseEnemy($action);
 
         if ($enemy !== null) {
             $this->fightEnemy->authorize($user);
@@ -54,7 +57,8 @@ class StartUserWork
             'duration_seconds' => app(GuideFirstDay::class)->boostFirstCycle($user, $this->calculateWorkDuration->forCityAction($user, $action, $skillProgress)),
             'weather' => $this->calculateWorkDuration->currentWeather($user),
             'enemy_id' => $enemy?->id,
-            'enemy_health' => $enemy?->health,
+            'enemy_health' => $bossContract?->health ?? $enemy?->health,
+            'boss_contract_id' => $bossContract?->id,
         ]);
 
         ActivityEvent::record($user, ActivityType::LoopStarted, $action->id);
@@ -203,7 +207,7 @@ class StartUserWork
     }
 
     /**
-     * @param  array{work_type:string,city_action_id:?int,origin_city_id:?int,destination_city_id:?int,queued_city_ids?:list<int>,is_retreat?:bool,offered_item_id?:int,offered_quantity?:int,skill_key:?string,duration_seconds:int,weather:Weather,enemy_id?:?int,enemy_health?:?int}  $attributes
+     * @param  array{work_type:string,city_action_id:?int,origin_city_id:?int,destination_city_id:?int,queued_city_ids?:list<int>,is_retreat?:bool,offered_item_id?:int,offered_quantity?:int,skill_key:?string,duration_seconds:int,weather:Weather,enemy_id?:?int,enemy_health?:?int,boss_contract_id?:?int}  $attributes
      *
      * @throws AuthorizationException
      */

@@ -137,7 +137,7 @@ class BuildManualCatalogue
                         'chance_percent' => (int) data_get($reward, 'rare_drop.chance_percent'),
                     ],
                     'enemies' => in_array($action->skill_key, Enemy::COMBAT_SKILLS, true)
-                        ? $enemies->where('city_id', $action->city_id)->where('skill_key', $action->skill_key)
+                        ? $enemies->where('city_id', $action->city_id)->where('skill_key', $action->skill_key)->where('is_boss', false)
                             ->filter(fn (Enemy $enemy): bool => $enemy->level <= max(1, $action->min_level) && $enemy->level >= $action->min_level - Enemy::LEVEL_BAND)
                             ->values()
                         : collect(),

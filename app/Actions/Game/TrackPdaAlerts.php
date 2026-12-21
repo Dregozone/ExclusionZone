@@ -34,11 +34,25 @@ class TrackPdaAlerts
             'radio' => $user->canPerformTask('chat_send') ? $this->unreadRadioMessages($user) : 0,
             'trade' => $user->canPerformTask('trade_create') ? $this->changedTrades($user) : 0,
             'contracts' => count(array_diff($this->contractsAlertKeys($user), $user->contracts_seen_keys ?? [])),
-            'achievements' => $user->achievements()
-                ->when($user->achievements_seen_at !== null, fn ($query) => $query->wherePivot('unlocked_at', '>', $user->achievements_seen_at))
-                ->count(),
+            'achievements' => $this->unseenAchievements($user),
             'crew' => $user->crewInvites()->count(),
         ];
+    }
+
+    /**
+     * Achievements unlocked since the survivor last opened them. wherePivot is called on the relation
+     * itself: inside when() it would reach the plain query builder, which reads it as a where on a
+     * column called "pivot": an unknown-column error on MySQL and Postgres, and always 0 on SQLite.
+     */
+    private function unseenAchievements(User $user): int
+    {
+        $achievements = $user->achievements();
+
+        if ($user->achievements_seen_at !== null) {
+            $achievements->wherePivot('unlocked_at', '>', $user->achievements_seen_at);
+        }
+
+        return $achievements->count();
     }
 
     /**

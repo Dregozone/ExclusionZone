@@ -186,7 +186,7 @@ test('a fallen survivor cannot work or travel until they have recovered', functi
     $user = survivorWithHealth(['health' => 5]);
     app(TrackSurvivalNeeds::class)->harm($user, 5, HarmCause::Storm);
     $user = $user->fresh();
-    $warsawAction = CityAction::query()->whereBelongsTo($user->location->city)->where('min_level', 1)->firstOrFail();
+    $warsawAction = CityAction::query()->whereBelongsTo($user->location->city)->where('min_level', 1)->orderBy('id')->firstOrFail();
 
     $this->actingAs($user)->get(route('dashboard'))
         ->assertSeeText('You are still recovering from your collapse.');

@@ -31,4 +31,17 @@ class EnemyFactory extends Factory
             'loot' => [],
         ];
     }
+
+    /**
+     * A boss: lots of health, only met through a combat contract.
+     */
+    public function boss(): static
+    {
+        return $this->state([
+            'is_boss' => true,
+            'level' => 1,
+            'health' => 500,
+            'xp_reward' => 300,
+        ]);
+    }
 }

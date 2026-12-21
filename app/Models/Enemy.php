@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use Database\Factories\EnemyFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -44,7 +46,9 @@ class Enemy extends Model
         'accuracy',
         'defence',
         'xp_reward',
+        'is_boss',
         'loot',
+        'rare_loot',
     ];
 
     protected function casts(): array
@@ -56,8 +60,20 @@ class Enemy extends Model
             'accuracy' => 'integer',
             'defence' => 'integer',
             'xp_reward' => 'integer',
+            'is_boss' => 'boolean',
             'loot' => 'array',
+            'rare_loot' => 'array',
         ];
+    }
+
+    /**
+     * Ordinary enemies, which turn up in everyday fights. Bosses only come with a contract.
+     *
+     * @param  Builder<Enemy>  $query
+     */
+    public function scopeOrdinary(Builder $query): void
+    {
+        $query->where('is_boss', false);
     }
 
     public function city(): BelongsTo
@@ -76,5 +92,20 @@ class Enemy extends Model
     public function lootTable(): array
     {
         return array_values($this->loot ?? []);
+    }
+
+    /**
+     * A boss's rare drops: every survivor who hurt it rolls each one when it falls.
+     *
+     * @return list<array{item_key: string, chance_percent: int, quantity: int}>
+     */
+    public function rareLootTable(): array
+    {
+        return array_values($this->rare_loot ?? []);
+    }
+
+    public function bossContracts(): HasMany
+    {
+        return $this->hasMany(BossContract::class);
     }
 }
