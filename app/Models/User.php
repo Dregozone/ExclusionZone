@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Game\ManageCrew;
 use App\ScripSource;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -40,6 +41,10 @@ class User extends Authenticatable
         static::created(function (self $user): void {
             $user->initializeGameProfile();
             $user->recordStartingScrip();
+        });
+
+        static::deleting(function (self $user): void {
+            app(ManageCrew::class)->departOnAccountDeletion($user);
         });
     }
 
@@ -100,11 +105,35 @@ class User extends Authenticatable
     }
 
     /**
-     * What to eager load when listing survivors by name, so their premium flair shows without a query per name.
+     * What to eager load when listing survivors by name, so their premium flair and crew tag show without a query per name.
      *
      * @var list<string>
      */
-    public const NAMEPLATE_RELATIONS = ['role:id,key', 'cosmeticLoadout.profileFlair'];
+    public const NAMEPLATE_RELATIONS = ['role:id,key', 'cosmeticLoadout.profileFlair', 'crewMembership.crew:id,name,tag'];
+
+    /**
+     * The survivor's place in a crew, if they have joined one.
+     */
+    public function crewMembership(): HasOne
+    {
+        return $this->hasOne(CrewMember::class);
+    }
+
+    /**
+     * Crews that have invited the survivor and are waiting for an answer.
+     */
+    public function crewInvites(): HasMany
+    {
+        return $this->hasMany(CrewInvite::class);
+    }
+
+    /**
+     * The crew the survivor belongs to, or null.
+     */
+    public function crew(): ?Crew
+    {
+        return $this->crewMembership?->crew;
+    }
 
     public function cosmeticLoadout(): HasOne
     {

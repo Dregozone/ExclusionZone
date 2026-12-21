@@ -11,6 +11,7 @@ use App\Actions\Game\EquipPremiumCosmetic;
 use App\Actions\Game\FightBossContract;
 use App\Actions\Game\GuideFirstDay;
 use App\Actions\Game\MaintainGear;
+use App\Actions\Game\ManageCrew;
 use App\Actions\Game\QueueNextAction;
 use App\Actions\Game\SearchSupplyDrop;
 use App\Actions\Game\StartUserWork;
@@ -32,6 +33,7 @@ use App\Http\Requests\UseMedicalItemRequest;
 use App\Models\BossContract;
 use App\Models\City;
 use App\Models\CityAction;
+use App\Models\CrewInvite;
 use App\Models\Item;
 use App\Models\PremiumCosmetic;
 use App\Models\Skill;
@@ -374,6 +376,28 @@ class GameActionController extends Controller
      * Quick actions on the city menu are sent in the background so the page keeps its scroll
      * position; those get JSON back, and a plain form post is redirected to the city menu.
      */
+    public function acceptCrewInvite(Request $request, CrewInvite $crewInvite, ManageCrew $manageCrew): RedirectResponse|JsonResponse
+    {
+        try {
+            $crew = $manageCrew->accept($request->user(), $crewInvite);
+        } catch (AuthorizationException $exception) {
+            return $this->refuse($request, $exception->getMessage());
+        }
+
+        return $this->respond($request, "You joined {$crew->name} [{$crew->tag}].");
+    }
+
+    public function declineCrewInvite(Request $request, CrewInvite $crewInvite, ManageCrew $manageCrew): RedirectResponse|JsonResponse
+    {
+        try {
+            $manageCrew->decline($request->user(), $crewInvite);
+        } catch (AuthorizationException $exception) {
+            return $this->refuse($request, $exception->getMessage());
+        }
+
+        return $this->respond($request, 'Invite declined.');
+    }
+
     private function respond(Request $request, string $status): RedirectResponse|JsonResponse
     {
         return $request->expectsJson()
