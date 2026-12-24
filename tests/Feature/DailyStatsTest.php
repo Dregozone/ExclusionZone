@@ -242,3 +242,11 @@ test('activity is recorded once per survivor per London day, even within the hou
 
     Carbon::setTestNow();
 });
+
+test('stats endpoint throttles token guesses', function () {
+    foreach (range(1, 30) as $attempt) {
+        statsRequest('', "guess-{$attempt}")->assertUnauthorized();
+    }
+
+    statsRequest()->assertTooManyRequests();
+});

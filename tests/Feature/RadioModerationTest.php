@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Game\SendRadioMessage;
 use App\Events\RadioMessageHidden;
 use App\FeedbackType;
 use App\Livewire\Admin\ManageFeedback;
@@ -9,6 +10,7 @@ use App\Models\FeedbackReport;
 use App\Models\RadioMessage;
 use App\Models\User;
 use App\Models\UserMute;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
@@ -121,6 +123,47 @@ test('the same message cannot be sent twice in a row within a minute', function 
     $radio->set('message', 'Anyone out there?')->call('send')->assertHasNoErrors();
 
     expect(RadioMessage::query()->count())->toBe(2);
+});
+
+test('a repeated message is still refused when padded with characters nobody can see', function (string $body) {
+    $user = User::factory()->create();
+
+    $radio = Livewire::actingAs($user)->test(RadioChat::class);
+    $radio->set('message', 'Anyone out there?')->call('send')->assertHasNoErrors();
+    $radio->set('message', $body)->call('send')
+        ->assertHasErrors('message')
+        ->assertSee('You just sent that');
+
+    expect(RadioMessage::query()->count())->toBe(1);
+})->with([
+    'zero-width space' => "Any\u{200B}one out there?",
+    'variation selector' => "Anyone out there?\u{FE0F}",
+    'hangul filler' => "Anyone out there?\u{3164}",
+    'no-break space' => "Anyone\u{00A0}out there?",
+    'extra spaces' => 'Anyone   out there?',
+]);
+
+test('a message sent while another is still being stored counts towards the limit', function () {
+    config(['radio.messages_per_minute' => 1]);
+    $user = User::factory()->create();
+    $overlappingError = null;
+
+    RadioMessage::creating(function (RadioMessage $message) use ($user, &$overlappingError): void {
+        if ($message->body === 'overlapping') {
+            return;
+        }
+
+        try {
+            app(SendRadioMessage::class)($user, 'overlapping');
+        } catch (AuthorizationException $exception) {
+            $overlappingError = $exception->getMessage();
+        }
+    });
+
+    app(SendRadioMessage::class)($user, 'first');
+
+    expect($overlappingError)->toContain('Easy on the mic')
+        ->and(RadioMessage::query()->pluck('body')->all())->toBe(['first']);
 });
 
 test('reports land in the admin feedback inbox with the message, sender and a link', function () {

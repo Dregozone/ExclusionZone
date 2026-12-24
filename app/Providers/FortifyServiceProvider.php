@@ -14,6 +14,11 @@ use Laravel\Fortify\Fortify;
 class FortifyServiceProvider extends ServiceProvider
 {
     /**
+     * Guest forms Fortify doesn't limit itself. Unlimited sign-ups would get around every per-account limit.
+     */
+    private const GUEST_FORM_ROUTES = ['register.store', 'password.email', 'password.update'];
+
+    /**
      * Register any application services.
      */
     public function register(): void
@@ -59,6 +64,12 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
+        RateLimiter::for('guest-forms', function (Request $request) {
+            return $request->routeIs(...self::GUEST_FORM_ROUTES)
+                ? Limit::perMinute(6)->by($request->route()->getName().'|'.$request->ip())
+                : Limit::none();
+        });
+
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });

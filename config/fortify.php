@@ -101,7 +101,8 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    // The guest-forms limiter covers the sign-up and password reset forms, which Fortify leaves unlimited.
+    'middleware' => ['web', 'throttle:guest-forms'],
 
     /*
     |--------------------------------------------------------------------------
