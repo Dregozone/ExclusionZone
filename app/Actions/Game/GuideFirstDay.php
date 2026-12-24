@@ -42,7 +42,7 @@ class GuideFirstDay
      */
     public function currentStep(User $user): ?array
     {
-        $userQuest = $this->activeChain($user);
+        $userQuest = $user->relationLoaded('userQuests') ? $this->loadedActiveChain($user) : $this->activeChain($user);
         $steps = $userQuest?->quest?->steps;
         $step = $steps?->get($userQuest->current_step_index);
 
@@ -198,6 +198,18 @@ class GuideFirstDay
             ->where('quest_id', $quest->id)
             ->where('status', 'active')
             ->first();
+    }
+
+    /**
+     * The active chain picked from quests the city menu has just loaded, which saves two queries on every visit.
+     */
+    private function loadedActiveChain(User $user): ?UserQuest
+    {
+        $user->loadMissing('userQuests.quest.steps');
+
+        return $user->userQuests->first(fn (UserQuest $userQuest): bool => $userQuest->status === 'active'
+            && $userQuest->quest?->quest_type === 'tutorial'
+            && $userQuest->quest->name === config('onboarding.quest_name'));
     }
 
     private function quest(): ?Quest
