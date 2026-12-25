@@ -183,7 +183,7 @@ If only a handful of PRs go out next, these give the most return for the effort,
 
 These block some items above and are worth settling first:
 
-- **PvP policy** (OPP-23): none, opt-in duels, or lawless zones?
+- **PvP policy** (OPP-23): decided, opt-in duels at trade posts with no item loss.
 - **Premium model** (OPP-25): role, or entitlement on top of the role? Which payment provider? (A
   new dependency needs approval.)
 - **Notification channels** (OPP-05/06): email only to start, or email plus web push?
@@ -221,5 +221,5 @@ build order. #139 and #140 wait on the owner decisions in section 6.
 | #136 | OPP-17 (OPP-19 later): crews |
 | #137 | OPP-32: accessibility pass |
 | #138 | OPP-33: city menu performance |
-| #139 | OPP-23: PvP (blocked on a decision) |
+| #139 | OPP-23: PvP (decided: opt-in duels) |
 | #140 | OPP-25, OPP-26: premium purchase, more cosmetics (blocked on decisions) |

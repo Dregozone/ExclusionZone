@@ -10,6 +10,7 @@ use App\Actions\Game\RequestTrade;
 use App\Actions\Game\SetTradeOffer;
 use App\Actions\Game\TrackPdaAlerts;
 use App\Models\City;
+use App\Models\Duel;
 use App\Models\InventoryItem;
 use App\Models\Item;
 use App\Models\Trade;
@@ -41,9 +42,21 @@ class TradeBoard extends Component
      */
     public function getListeners(): array
     {
-        return $this->canTrade
-            ? ['echo-private:App.Models.User.'.$this->player()->id.',TradeUpdated' => 'refreshTrades']
-            : [];
+        $channel = 'echo-private:App.Models.User.'.$this->player()->id;
+
+        return [
+            "{$channel},DuelUpdated" => 'refreshTrades',
+            ...($this->canTrade ? ["{$channel},TradeUpdated" => 'refreshTrades'] : []),
+        ];
+    }
+
+    /**
+     * Duel requests waiting for an answer, shown on the Duel tab.
+     */
+    #[Computed]
+    public function waitingDuelCount(): int
+    {
+        return Duel::query()->awaitingAnswer()->where('opponent_id', $this->player()->id)->count();
     }
 
     #[Computed]
@@ -216,9 +229,10 @@ class TradeBoard extends Component
         });
     }
 
+    #[On('duels-changed')]
     public function refreshTrades(): void
     {
-        unset($this->openTrade, $this->outgoingRequest, $this->incomingRequests, $this->pack, $this->table, $this->playersHere);
+        unset($this->waitingDuelCount, $this->openTrade, $this->outgoingRequest, $this->incomingRequests, $this->pack, $this->table, $this->playersHere);
     }
 
     private function setOffer(int $itemId, int $quantity, SetTradeOffer $setTradeOffer): void

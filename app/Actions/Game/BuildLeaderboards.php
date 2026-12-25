@@ -61,6 +61,22 @@ class BuildLeaderboards
     }
 
     /**
+     * The duel ladder: survivors who have fought a rated duel, by rating, with wins breaking ties.
+     */
+    public function duels(): Builder
+    {
+        return DB::table('users')
+            ->whereRaw('duels_won + duels_lost + duels_drawn > 0')
+            ->select([
+                'users.id as user_id',
+                'users.name',
+                'users.display_title',
+                'users.duel_rating as score',
+                'users.duels_won as tiebreak',
+            ]);
+    }
+
+    /**
      * A board ready to show or paginate, best first.
      */
     public function ranked(Builder $board): Builder

@@ -12,7 +12,7 @@
     lede="Fights are city actions with an enemy attached. Each cycle of the timer is one round: you strike, then they strike back."
     :image="$guide['image']"
     :breadcrumbs="['Guides' => route('manual.guide', 'getting-started'), $guide['title'] => null]"
-    :toc="['how' => 'How a fight works', 'odds' => 'Reading the odds', 'hitting' => 'Landing a blow', 'damage' => 'Your damage', 'weapons' => 'Weapons and armour', 'enemies' => 'Enemies', 'trouble' => 'Trouble fights']"
+    :toc="['how' => 'How a fight works', 'odds' => 'Reading the odds', 'hitting' => 'Landing a blow', 'damage' => 'Your damage', 'weapons' => 'Weapons and armour', 'enemies' => 'Enemies', 'trouble' => 'Trouble fights', 'duels' => 'Duels']"
 >
     <x-manual.section id="how" title="How a fight works">
         <ol class="grid gap-3 md:grid-cols-3">
@@ -143,6 +143,17 @@
             Trouble waiting at a city’s edge is settled in a single roll rather than rounds, and uses your combat level against theirs.
             <a href="{{ route('manual.guide', 'travel') }}#choices" class="text-ez-signal hover:underline" wire:navigate>See how the win chance works →</a>
         </p>
+    </x-manual.section>
+
+    <x-manual.section id="duels" title="Duels" intro="Survivors only ever fight each other when both agree to it.">
+        <ul class="max-w-3xl list-disc space-y-2 pl-5 leading-7 text-ez-muted">
+            <li>Open <strong class="text-ez-ink">Trade → Duel</strong> on your PDA at a trade post and challenge someone standing there. They have {{ config('duels.request_minutes') }} minutes to answer.</li>
+            <li>Neither of you can be working, travelling or recovering when the duel starts.</li>
+            <li>You both start at {{ config('duels.health') }} duel health, whatever your real health. Blows use your higher combat level, held weapon and worn armour, just like other fights. Your armour and level make their blows miss.</li>
+            <li>No health, items or scrip change hands, and duels give no XP. The loser needs {{ config('duels.loser_recovery_minutes') }} minutes to recover before working or travelling.</li>
+            <li>Results move your rating on the <a href="{{ route('high-scores', ['board' => 'duels']) }}" class="text-ez-signal hover:underline" wire:navigate>duel ladder</a>; beating a higher-rated survivor is worth more. Only the first {{ config('duels.rating.rated_duels_per_pair_per_day') }} duels a day against the same survivor count.</li>
+            <li>To never be asked, turn off duel requests in your profile settings.</li>
+        </ul>
     </x-manual.section>
 
     <x-manual.pager :previous="$previous" :next="$next" />

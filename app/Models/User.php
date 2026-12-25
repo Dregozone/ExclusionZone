@@ -28,12 +28,17 @@ class User extends Authenticatable
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
     /**
-     * New survivors start at full health.
+     * New survivors start at full health, open to duels, with the duel ladder's starting rating.
      *
      * @var array<string, mixed>
      */
     protected $attributes = [
         'health' => 100,
+        'accepts_duels' => true,
+        'duel_rating' => 1000,
+        'duels_won' => 0,
+        'duels_lost' => 0,
+        'duels_drawn' => 0,
     ];
 
     protected static function booted(): void
@@ -76,6 +81,8 @@ class User extends Authenticatable
             'contracts_seen_keys' => 'array',
             'achievements_seen_at' => 'datetime',
             'bazaar_scrip_earned' => 'integer',
+            'accepts_duels' => 'boolean',
+            'duel_rating' => 'integer',
         ];
     }
 
@@ -401,6 +408,24 @@ class User extends Authenticatable
     {
         return $this->skills
             ->first(fn (UserSkill $skill) => $skill->skill?->key === $skillKey);
+    }
+
+    /**
+     * The higher of the survivor's melee and ranged levels, which is what they duel with.
+     */
+    public function bestCombatLevel(): int
+    {
+        $this->loadMissing('skills.skill');
+
+        return (int) collect(Enemy::COMBAT_SKILLS)->max(fn (string $skillKey): int => $this->skillFor($skillKey)?->level ?? 1);
+    }
+
+    /**
+     * Whether the survivor has fought a duel that counts for the ladder.
+     */
+    public function isOnDuelLadder(): bool
+    {
+        return $this->duels_won + $this->duels_lost + $this->duels_drawn > 0;
     }
 
     public function hasActiveWork(): bool

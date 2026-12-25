@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Actions\Game\TurnDownDuel;
 use App\Concerns\ProfileValidationRules;
 use Flux\Flux;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -28,6 +29,8 @@ class Profile extends Component
 
     public bool $showCityOnProfile = false;
 
+    public bool $acceptsDuels = true;
+
     public string $displayTitle = '';
 
     /**
@@ -39,6 +42,7 @@ class Profile extends Component
         $this->email = Auth::user()->email;
         $this->displayTitle = Auth::user()->display_title ?? '';
         $this->showCityOnProfile = (bool) Auth::user()->show_city_on_profile;
+        $this->acceptsDuels = (bool) Auth::user()->accepts_duels;
     }
 
     /**
@@ -74,6 +78,20 @@ class Profile extends Component
         Auth::user()->forceFill(['show_city_on_profile' => $value])->save();
 
         Flux::toast(variant: 'success', text: $value ? __('Your city now shows on your profile.') : __('Your city is hidden from your profile.'));
+    }
+
+    /**
+     * Whether other survivors can challenge this survivor to a duel. Turning it off declines any request waiting.
+     */
+    public function updatedAcceptsDuels(bool $value): void
+    {
+        Auth::user()->forceFill(['accepts_duels' => $value])->save();
+
+        if (! $value) {
+            app(TurnDownDuel::class)->all(Auth::user());
+        }
+
+        Flux::toast(variant: 'success', text: $value ? __('Other survivors can challenge you to duels.') : __('You will not receive duel requests.'));
     }
 
     /**

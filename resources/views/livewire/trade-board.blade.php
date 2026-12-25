@@ -11,6 +11,7 @@
         <div class="ml-auto flex shrink-0 gap-1" role="tablist" aria-label="Trade board">
             <button type="button" role="tab" @click="board = 'trade'" :aria-selected="(board === 'trade').toString()" :class="board === 'trade' ? 'border-emerald-500/50 text-emerald-300' : 'border-zinc-800 text-zinc-500'" class="rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide" data-test="trade-board-tab-trade">Trade</button>
             <button type="button" role="tab" @click="board = 'market'" :aria-selected="(board === 'market').toString()" :class="board === 'market' ? 'border-emerald-500/50 text-emerald-300' : 'border-zinc-800 text-zinc-500'" class="rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide" data-test="trade-board-tab-market">Market</button>
+            <button type="button" role="tab" @click="board = 'duel'" :aria-selected="(board === 'duel').toString()" :class="board === 'duel' ? 'border-emerald-500/50 text-emerald-300' : 'border-zinc-800 text-zinc-500'" class="rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide" data-test="trade-board-tab-duel">Duel @if ($this->waitingDuelCount > 0)<span class="text-orange-300">({{ $this->waitingDuelCount }})</span>@endif</button>
         </div>
     </div>
 
@@ -20,6 +21,10 @@
         @else
             <p class="py-10 text-center font-mono text-xs text-zinc-500">{{ auth()->user()->denialReasonForTask('trade_create') }}</p>
         @endif
+    </div>
+
+    <div x-show="board === 'duel'" x-cloak class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+        <livewire:duel-board />
     </div>
 
     <div x-show="board === 'trade'" class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4" aria-live="polite">
