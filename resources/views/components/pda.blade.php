@@ -227,7 +227,8 @@
         class="fixed inset-x-2 top-2 bottom-2 z-50 flex flex-col sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:h-[85dvh] sm:w-auto sm:min-w-0 sm:aspect-[11/20] {{-- sm:max-w-2xl --}}"
     >
         {{-- Outer device body (metallic grey casing) --}}
-        <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[2rem] bg-linear-to-b from-[#46524f] via-[#27302f] to-[#121817] p-3.5 pb-4 pt-2.5 shadow-[0_25px_80px_rgba(0,0,0,0.9),inset_0_1px_1px_rgba(255,255,255,0.18),inset_0_-2px_4px_rgba(0,0,0,0.3)] ring-1 ring-white/10">
+        @php($pdaSkin = $player->equippedCosmetic('pdaSkin'))
+        <div @if ($pdaSkin) data-pda-skin="{{ $pdaSkin->styleKey() }}" @endif class="{{ $pdaSkin ? 'ez-pda-'.$pdaSkin->styleKey() : '' }} relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[2rem] bg-linear-to-b from-[#46524f] via-[#27302f] to-[#121817] p-3.5 pb-4 pt-2.5 shadow-[0_25px_80px_rgba(0,0,0,0.9),inset_0_1px_1px_rgba(255,255,255,0.18),inset_0_-2px_4px_rgba(0,0,0,0.3)] ring-1 ring-white/10">
 
             {{-- Corner screws (decorative) --}}
             <div class="absolute top-2.5 left-2.5 h-3 w-3 rounded-full bg-linear-to-br from-[#5b6866] to-[#1c2423] shadow-[inset_0_1px_2px_rgba(0,0,0,0.8),0_0.5px_0_rgba(255,255,255,0.2)]" aria-hidden="true"></div>
@@ -400,7 +401,6 @@
                                             <flux:input name="target_user_id" label="Target user ID" type="number" />
                                             <flux:select name="role_key" label="Role">
                                                 <option value="user">User</option>
-                                                <option value="premium">Premium</option>
                                                 <option value="moderator">Moderator</option>
                                                 <option value="admin">Admin</option>
                                             </flux:select>

@@ -3,6 +3,7 @@
 namespace App\Actions\Game;
 
 use App\Events\RadioMessageSent;
+use App\Models\PremiumCosmetic;
 use App\Models\RadioMessage;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -13,11 +14,12 @@ class SendRadioMessage
 {
     /**
      * Post a message to channel 7, with $local to the city the survivor stands in, or with $crew to their
-     * crew's private channel, and push it to everyone listening.
+     * crew's private channel, and push it to everyone listening. A supporter's $emote replaces the message
+     * with what it says they do.
      *
      * @throws AuthorizationException
      */
-    public function __invoke(User $user, string $body, bool $local = false, bool $crew = false): RadioMessage
+    public function __invoke(User $user, string $body, bool $local = false, bool $crew = false, ?PremiumCosmetic $emote = null): RadioMessage
     {
         $denialReason = $user->denialReasonForTask('chat_send');
 
@@ -50,10 +52,18 @@ class SendRadioMessage
             }
         }
 
+        if ($emote !== null) {
+            if (! $emote->isEmote() || ! $user->ownsCosmetic($emote)) {
+                throw new AuthorizationException('You have not unlocked that emote.');
+            }
+
+            $body = $emote->description;
+        }
+
         $body = trim($body);
         $this->ensureNotFlooding($user, $body);
 
-        $radioMessage = $user->radioMessages()->create(['body' => $body, 'city_id' => $cityId, 'crew_id' => $crewId]);
+        $radioMessage = $user->radioMessages()->create(['body' => $body, 'city_id' => $cityId, 'crew_id' => $crewId, 'premium_cosmetic_id' => $emote?->id]);
 
         try {
             broadcast(new RadioMessageSent($radioMessage))->toOthers();

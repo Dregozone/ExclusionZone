@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Actions\Game\ManageCrew;
 use App\ScripSource;
+use App\SupporterPlan;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,14 +20,20 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Laravel\Cashier\Billable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 #[Fillable(['name', 'email', 'password', 'role_id', 'premium_active'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'stripe_id', 'pm_type', 'pm_last_four'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable;
+    use Billable, HasFactory, Notifiable, TwoFactorAuthenticatable;
+
+    /**
+     * What Cashier and Stripe call a supporter membership.
+     */
+    public const SUPPORTER_SUBSCRIPTION = 'supporter';
 
     /**
      * New survivors start at full health.
@@ -59,6 +67,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'premium_active' => 'bool',
+            'premium_until' => 'datetime',
+            'lifetime_supporter_at' => 'datetime',
             'last_active_at' => 'datetime',
             'health' => 'integer',
             'hunger' => 'float',
@@ -138,6 +148,24 @@ class User extends Authenticatable
     public function cosmeticLoadout(): HasOne
     {
         return $this->hasOne(UserCosmeticLoadout::class);
+    }
+
+    /**
+     * Cosmetics the survivor has received. They stay theirs after a membership ends.
+     */
+    public function cosmetics(): BelongsToMany
+    {
+        return $this->belongsToMany(PremiumCosmetic::class, 'user_cosmetics')->withPivot('received_at');
+    }
+
+    public function cosmeticPresets(): HasMany
+    {
+        return $this->hasMany(CosmeticPreset::class);
+    }
+
+    public function supporterPayments(): HasMany
+    {
+        return $this->hasMany(SupporterPayment::class);
     }
 
     public function activeWork(): HasOne
@@ -237,30 +265,59 @@ class User extends Authenticatable
             ->all();
     }
 
+    /**
+     * Whether the survivor is an active supporter, whatever their role: for life, for as long as they have paid,
+     * or with a complimentary membership (premium_active) from an admin.
+     */
     public function hasPremiumEntitlement(): bool
     {
-        return $this->premium_active || $this->role_key === 'premium';
+        return $this->premium_active
+            || $this->lifetime_supporter_at !== null
+            || ($this->premium_until?->isFuture() ?? false);
     }
 
     /**
-     * The cosmetic the survivor shows in a loadout slot. Only a premium entitlement shows one: an equipped
-     * cosmetic stays hidden while premium has lapsed, and staff aren't premium unless they have it too.
+     * @param  Builder<self>  $query
+     */
+    public function scopeActiveSupporters(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->where('premium_active', true)
+            ->orWhereNotNull('lifetime_supporter_at')
+            ->orWhere('premium_until', '>', now()));
+    }
+
+    /**
+     * How many months of support the survivor's payments add up to, which decides the rewards they have earned.
+     * A complimentary membership counts as a year.
+     */
+    public function monthsOfSupport(): int
+    {
+        $paidMonths = $this->supporterPayments()->kept()->get()
+            ->sum(fn (SupporterPayment $payment): int => $payment->plan->months());
+
+        return max($paidMonths, $this->premium_active ? SupporterPlan::Yearly->months() : 0);
+    }
+
+    public function ownsCosmetic(PremiumCosmetic $cosmetic): bool
+    {
+        return $this->cosmetics()->whereKey($cosmetic->id)->exists();
+    }
+
+    /**
+     * The cosmetic the survivor wears in a loadout slot. Only cosmetics they own can get into a loadout.
      *
-     * @param  'outfitSkin'|'uiTheme'|'profileFlair'  $slot
+     * @param  'outfitSkin'|'uiTheme'|'profileFlair'|'pdaSkin'  $slot
      */
     public function equippedCosmetic(string $slot): ?PremiumCosmetic
     {
-        if (! $this->hasPremiumEntitlement()) {
-            return null;
-        }
-
         return $this->cosmeticLoadout?->{$slot};
     }
 
     public function canPerformTask(string $taskKey): bool
     {
         if ($taskKey === 'equip_cosmetic') {
-            return $this->hasPremiumEntitlement();
+            return $this->hasPremiumEntitlement() || $this->cosmetics()->exists();
         }
 
         // The city menu eager loads role.tasks, so it can answer many of these without asking again.
@@ -321,7 +378,7 @@ class User extends Authenticatable
             'chat_send' => 'Your current role cannot access radio chat.',
             'trade_create' => 'Your current role cannot access the trade board.',
             'combat_initiate' => 'Your current role cannot start fights.',
-            'equip_cosmetic' => 'You need premium access to equip cosmetics.',
+            'equip_cosmetic' => 'Cosmetics are a thank-you for supporters.',
             default => 'You cannot perform that action right now.',
         };
     }

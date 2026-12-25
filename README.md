@@ -22,7 +22,7 @@ What's in the game now:
 - **Survivor's Manual:** guides, skills, locations, items, quests, an XP calculator and an FAQ.
 - **Feedback and ideas:** players report bugs and vote on ideas; admins triage them.
 - **Roles and staff tools:** `admin`, `moderator`, `premium`, `user` and `guest` roles, admin editors for the world, items, enemies, skills and quests, role changes with an audit log, and moderator mutes.
-- **Premium:** cosmetics only. Nobody buys strength.
+- **Supporters:** monthly, yearly or lifetime membership through Stripe, on top of any role. Cosmetics only: outfits, themes, flair, PDA skins, radio emotes and saved looks. Nobody buys strength. Set `STRIPE_KEY`, `STRIPE_SECRET` and `STRIPE_WEBHOOK_SECRET` to open it; the supporter page says "Opening soon" until then.
 
 ## Prerequisites
 

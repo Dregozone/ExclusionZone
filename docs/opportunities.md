@@ -147,8 +147,8 @@ Concrete gaps found while reading the code. These feed the backlog below.
 | ID | Opportunity | Value | Size | Fixes |
 |---|---|---|---|---|
 | OPP-24 | **Make cosmetics visible.** Render the equipped UI theme across the app, the nameplate/flair in radio, profiles and high scores, and the outfit on the city menu. Without this, premium has nothing to sell. | H | S | F6 |
-| OPP-25 | **Premium purchase flow.** Decide role vs subscription (spec §11.1; recommendation: an entitlement layered over the base role, so moderators can also be premium). Add a payment provider (needs dependency approval) and a supporter page. | H | L | F6 |
-| OPP-26 | **More cosmetic inventory.** Seasonal outfits, radio emotes, PDA skins, cosmetic loadout slots (spec §9). Only worth doing after OPP-24 and OPP-25. | M | M | F6 |
+| OPP-25 | **Premium purchase flow.** *Built (#140, #159).* Decide role vs subscription (spec §11.1; recommendation: an entitlement layered over the base role, so moderators can also be premium). Add a payment provider (needs dependency approval) and a supporter page. | H | L | F6 |
+| OPP-26 | **More cosmetic inventory.** *Built (#140, #159).* Seasonal outfits, radio emotes, PDA skins, cosmetic loadout slots (spec §9). Only worth doing after OPP-24 and OPP-25. | M | M | F6 |
 
 ### Tier 6 — Safety, operations and quality
 

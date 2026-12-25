@@ -148,6 +148,42 @@
         --color-accent-foreground: var(--color-ez-signal-ink);
     }
 
+    .ez-theme-cherenkov-blue-theme {
+        --color-ez-ground: #060d18;
+        --color-ez-surface: #0a1424;
+        --color-ez-surface-raised: #0f1c31;
+        --color-ez-ink: #e4f0ff;
+        --color-ez-muted: #9db8d6;
+        --color-ez-line: #213a5a;
+        --color-ez-signal: #5cc8ff;
+        --color-ez-signal-ink: #02111d;
+        --color-zinc-700: #213a5a;
+        --color-zinc-800: #142438;
+        --color-zinc-900: rgb(9 19 34 / 0.86);
+        --color-zinc-950: #050b14;
+        --color-accent: var(--color-ez-signal);
+        --color-accent-content: var(--color-ez-signal);
+        --color-accent-foreground: var(--color-ez-signal-ink);
+    }
+
+    .ez-theme-red-forest-theme {
+        --color-ez-ground: #150c0a;
+        --color-ez-surface: #1f120e;
+        --color-ez-surface-raised: #291813;
+        --color-ez-ink: #f6e9e2;
+        --color-ez-muted: #c9aa9d;
+        --color-ez-line: #4a2c23;
+        --color-ez-signal: #ff9166;
+        --color-ez-signal-ink: #200a03;
+        --color-zinc-700: #4a2c23;
+        --color-zinc-800: #2f1c16;
+        --color-zinc-900: rgb(29 16 12 / 0.86);
+        --color-zinc-950: #100907;
+        --color-accent: var(--color-ez-signal);
+        --color-accent-content: var(--color-ez-signal);
+        --color-accent-foreground: var(--color-ez-signal-ink);
+    }
+
     .ez-theme-dark-ash-theme {
         --color-ez-ground: #121110;
         --color-ez-surface: #1a1817;
@@ -523,6 +559,40 @@ select:focus[data-flux-control] {
     animation: ez-flair-shimmer 4s linear infinite;
 }
 
+.ez-flair-cherenkov-glow {
+    color: #9fe0ff;
+    font-weight: 600;
+    text-shadow: 0 0 8px rgb(64 170 255 / 0.8);
+}
+
+.ez-flair-reactor-core-nameplate {
+    background: linear-gradient(90deg, #ffd36b, #ff8a4c, #ff6a6a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 700;
+}
+
+.ez-flair-founder-seal {
+    color: #ffd98a;
+    font-weight: 700;
+    text-decoration: underline double 1px;
+    text-underline-offset: 3px;
+}
+
+/* Supporter PDA casings */
+.ez-pda-field-olive-pda {
+    background-image: linear-gradient(to bottom, #6b7048, #3b3f27, #1b1d11);
+}
+
+.ez-pda-rust-belt-pda {
+    background-image: linear-gradient(to bottom, #8a5238, #4a2a1d, #1d100b);
+}
+
+.ez-pda-gold-dosimeter-pda {
+    background-image: linear-gradient(to bottom, #cda95a, #725a27, #2a200d);
+}
+
 /* Premium outfit badges on the survivor HUD */
 .ez-outfit {
     border-color: color-mix(in oklab, var(--color-ez-signal) 45%, transparent);
@@ -532,6 +602,27 @@ select:focus[data-flux-control] {
 .ez-outfit-wasteland-ranger-set {
     border-color: color-mix(in oklab, var(--color-ez-warn) 50%, transparent);
     color: var(--color-ez-warn);
+}
+
+.ez-outfit-midwinter-watch-coat {
+    border-color: rgb(159 224 255 / 0.5);
+    color: #bfe8ff;
+}
+
+.ez-outfit-spring-thaw-poncho {
+    border-color: rgb(167 224 139 / 0.5);
+    color: #b9e8a0;
+}
+
+.ez-outfit-ashfall-duster {
+    border-color: rgb(255 145 102 / 0.5);
+    color: #ffab88;
+}
+
+.ez-outfit-harvest-moon-cloak,
+.ez-outfit-legend-of-the-zone-longcoat {
+    border-color: rgb(255 217 138 / 0.5);
+    color: #ffd98a;
 }
 
 .ez-outfit-neon-hazmat-variant {

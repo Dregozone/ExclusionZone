@@ -60,7 +60,8 @@
             'ez-phosphor' => ! $isOwn,
             'text-xs' => $compact,
             'text-sm' => ! $compact,
-        ])>{{ $message->body }}</p>
+            'italic' => $message->premium_cosmetic_id !== null,
+        ])>{{ $message->premium_cosmetic_id === null ? $message->body : "* {$message->user?->name} {$message->body} *" }}</p>
 
         @unless ($isOwn && ! $canHide)
             {{-- Report for everyone; hide and mute for moderators. --}}

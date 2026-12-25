@@ -14,7 +14,7 @@
             <form wire:submit="changeRole" class="space-y-6">
                 <flux:field>
                     <flux:label>{{ __('Player') }}</flux:label>
-                    <flux:select wire:model="selectedUserId" placeholder="{{ __('Select a player…') }}" searchable>
+                    <flux:select wire:model.live="selectedUserId" placeholder="{{ __('Select a player…') }}" searchable>
                         <flux:select.option value="">{{ __('Select a player…') }}</flux:select.option>
                         @foreach ($this->users as $user)
                             <flux:select.option value="{{ $user->id }}">{{ $user->name }} — {{ $user->email }}</flux:select.option>
@@ -36,6 +36,12 @@
                             </div>
                         </div>
                     </div>
+                @endif
+
+                @if ($selectedUser)
+                    <flux:button type="button" wire:click="toggleComplimentaryMembership" icon="sparkles" data-test="toggle-complimentary">
+                        {{ $selectedUser->premium_active ? __('End complimentary supporter membership') : __('Give complimentary supporter membership') }}
+                    </flux:button>
                 @endif
 
                 <flux:field>

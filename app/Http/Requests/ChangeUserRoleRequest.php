@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ChangeUserRoleRequest extends FormRequest
 {
@@ -15,7 +16,7 @@ class ChangeUserRoleRequest extends FormRequest
     {
         return [
             'target_user_id' => ['required', 'integer', 'exists:users,id'],
-            'role_key' => ['required', 'string', 'exists:roles,key'],
+            'role_key' => ['required', 'string', Rule::exists('roles', 'key')->whereNot('key', 'premium')],
         ];
     }
 }

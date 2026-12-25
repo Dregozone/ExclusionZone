@@ -36,6 +36,10 @@
                             {{ __('Manual') }}
                         </flux:sidebar.item>
 
+                        <flux:sidebar.item icon="heart" :href="route('supporters')" :current="request()->routeIs('supporters')" wire:navigate>
+                            {{ __('Support the Zone') }}
+                        </flux:sidebar.item>
+
                         @auth
                         <flux:sidebar.item icon="chat-bubble-left-right" :href="route('feedback')" :current="request()->routeIs('feedback')" wire:navigate>
                             {{ __('Feedback') }}

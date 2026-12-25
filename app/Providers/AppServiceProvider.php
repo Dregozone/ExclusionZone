@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Cashier\Cashier;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,7 +18,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Cashier only checks that a webhook really came from Stripe when it has the secret to do so. Without
+        // it, anyone could post a "payment", so the route isn't registered at all.
+        if (blank(config('cashier.webhook.secret'))) {
+            Cashier::ignoreRoutes();
+        }
     }
 
     /**
@@ -35,7 +40,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
         Gate::define('perform-task', fn (User $user, string $taskKey): bool => $user->canPerformTask($taskKey));
-        Gate::define('equip-premium-cosmetics', fn (User $user): bool => $user->hasPremiumEntitlement());
+        Gate::define('equip-premium-cosmetics', fn (User $user): bool => $user->canPerformTask('equip_cosmetic'));
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

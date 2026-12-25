@@ -11,6 +11,7 @@ use App\Actions\Game\EquipPremiumCosmetic;
 use App\Actions\Game\FightBossContract;
 use App\Actions\Game\GuideFirstDay;
 use App\Actions\Game\MaintainGear;
+use App\Actions\Game\ManageCosmeticPresets;
 use App\Actions\Game\ManageCrew;
 use App\Actions\Game\QueueNextAction;
 use App\Actions\Game\SearchSupplyDrop;
@@ -348,6 +349,39 @@ class GameActionController extends Controller
         }
 
         return to_route('dashboard')->with('status', 'Cosmetic equipped. Style updated with no gameplay advantage.');
+    }
+
+    public function takeOffCosmetic(Request $request, string $type, EquipPremiumCosmetic $equipPremiumCosmetic): RedirectResponse
+    {
+        try {
+            $equipPremiumCosmetic->takeOff($request->user(), $type);
+        } catch (AuthorizationException $exception) {
+            return back()->with('toast', $this->dangerToast($exception->getMessage()));
+        }
+
+        return to_route('dashboard')->with('status', 'Cosmetic taken off.');
+    }
+
+    public function saveCosmeticPreset(Request $request, int $slot, ManageCosmeticPresets $manageCosmeticPresets): RedirectResponse
+    {
+        try {
+            $manageCosmeticPresets->save($request->user(), $slot);
+        } catch (AuthorizationException $exception) {
+            return back()->with('toast', $this->dangerToast($exception->getMessage()));
+        }
+
+        return to_route('dashboard')->with('status', "Saved what you are wearing as look {$slot}.");
+    }
+
+    public function wearCosmeticPreset(Request $request, int $slot, ManageCosmeticPresets $manageCosmeticPresets): RedirectResponse
+    {
+        try {
+            $manageCosmeticPresets->wear($request->user(), $slot);
+        } catch (AuthorizationException $exception) {
+            return back()->with('toast', $this->dangerToast($exception->getMessage()));
+        }
+
+        return to_route('dashboard')->with('status', "You put on look {$slot}.");
     }
 
     public function visitHook(Request $request, string $feature): RedirectResponse
