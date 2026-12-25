@@ -98,5 +98,6 @@ Progress rule:
 - `composer lint:check` and `npm run build` pass for merged scope.
 
 ## 7. Risks and Open Decisions
+- Premium representation (role vs subscription overlay) still influences longer-term entitlement tests.
 - PvP policy choice can expand/reshape combat and moderation scenarios.
 - Dynamic trouble events may require simulation-style tests in later phases (weather rolls are covered with `Lottery` fakes).
