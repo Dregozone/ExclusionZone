@@ -55,8 +55,6 @@ class SendRadioMessage
 
         $radioMessage = $user->radioMessages()->create(['body' => $body, 'city_id' => $cityId, 'crew_id' => $crewId]);
 
-        RateLimiter::hit(self::rateLimitKey($user), 60);
-
         try {
             broadcast(new RadioMessageSent($radioMessage))->toOthers();
         } catch (Throwable $exception) {
@@ -80,16 +78,43 @@ class SendRadioMessage
     {
         $key = self::rateLimitKey($user);
 
-        if (RateLimiter::tooManyAttempts($key, (int) config('radio.messages_per_minute'))) {
-            throw new AuthorizationException('Easy on the mic: you can send '.config('radio.messages_per_minute').' messages a minute. Try again in '.RateLimiter::availableIn($key).' seconds.');
+        $messagesPerMinute = (int) config('radio.messages_per_minute');
+
+        if (RateLimiter::tooManyAttempts($key, $messagesPerMinute)) {
+            throw $this->floodingException($key, $messagesPerMinute);
         }
 
         $lastMessage = $user->radioMessages()->latest('id')->first();
 
         if ($lastMessage !== null
-            && $lastMessage->body === $body
+            && $this->visibleText($lastMessage->body) === $this->visibleText($body)
             && $lastMessage->created_at->gt(now()->subSeconds((int) config('radio.duplicate_window_seconds')))) {
             throw new AuthorizationException('You just sent that. Say something new, or wait a minute to repeat it.');
         }
+
+        // Counted before the message is stored, so parallel requests can't all pass the check above.
+        if (RateLimiter::hit($key, 60) > $messagesPerMinute) {
+            throw $this->floodingException($key, $messagesPerMinute);
+        }
+    }
+
+    private function floodingException(string $key, int $messagesPerMinute): AuthorizationException
+    {
+        return new AuthorizationException("Easy on the mic: you can send {$messagesPerMinute} messages a minute. Try again in ".RateLimiter::availableIn($key).' seconds.');
+    }
+
+    /**
+     * The message as a reader sees it, without invisible characters (zero-width spaces and the like) or
+     * differences in spacing, so padding a message with them doesn't make it a new one.
+     */
+    private function visibleText(string $body): string
+    {
+        $withoutInvisibles = preg_replace(
+            '/[\p{Cf}\x{034F}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{180B}-\x{180F}\x{3164}\x{FFA0}\x{FE00}-\x{FE0F}\x{E0000}-\x{E0FFF}]+/u',
+            '',
+            $body,
+        ) ?? $body;
+
+        return trim(preg_replace('/[\p{Z}\p{Cc}]+/u', ' ', $withoutInvisibles) ?? $withoutInvisibles);
     }
 }

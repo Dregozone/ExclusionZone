@@ -72,6 +72,9 @@ test('new contracts are drawn after midnight in London', function () {
 });
 
 test('work cycles advance the matching contract and pay its reward once', function () {
+    // Midday, so moving the clock on below can't cross midnight into the next day's contracts.
+    $this->travelTo(now()->setTime(12, 0));
+
     $user = User::factory()->create(['scrip' => 0]);
     $action = CityAction::query()->where('action_key', 'district_patrols')->firstOrFail();
     $action->update(['base_duration_seconds' => 100, 'hunger_cost' => 0, 'fatigue_cost' => 0, 'reward_profile' => ['xp' => 0, 'item_key' => null]]);

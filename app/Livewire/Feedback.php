@@ -139,15 +139,13 @@ class Feedback extends Component
     {
         $key = 'feedback-submissions:'.$this->user()->id;
 
-        if (RateLimiter::tooManyAttempts($key, self::SUBMISSIONS_PER_HOUR)) {
+        if (RateLimiter::hit($key, 3600) > self::SUBMISSIONS_PER_HOUR) {
             throw ValidationException::withMessages([
                 $field => __('You have sent a lot recently. Try again in :minutes minutes.', [
                     'minutes' => (int) ceil(RateLimiter::availableIn($key) / 60),
                 ]),
             ]);
         }
-
-        RateLimiter::hit($key, 3600);
     }
 
     private function user(): User

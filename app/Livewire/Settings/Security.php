@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings;
 
 use App\Concerns\PasswordValidationRules;
+use App\Concerns\ThrottlesPasswordChecks;
 use Exception;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ use Livewire\Component;
 #[Title('Security settings')]
 class Security extends Component
 {
-    use PasswordValidationRules;
+    use PasswordValidationRules, ThrottlesPasswordChecks;
 
     public string $current_password = '';
 
@@ -74,6 +75,8 @@ class Security extends Component
     public function updatePassword(): void
     {
         try {
+            $this->ensurePasswordNotCheckedTooOften('current_password');
+
             $validated = $this->validate([
                 'current_password' => $this->currentPasswordRules(),
                 'password' => $this->passwordRules(),
@@ -83,6 +86,8 @@ class Security extends Component
 
             throw $e;
         }
+
+        $this->clearPasswordChecks();
 
         Auth::user()->update([
             'password' => $validated['password'],

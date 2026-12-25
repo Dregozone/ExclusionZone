@@ -6,6 +6,7 @@ use App\Concerns\ProfileValidationRules;
 use Flux\Flux;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -15,6 +16,11 @@ use Livewire\Component;
 class Profile extends Component
 {
     use ProfileValidationRules;
+
+    /**
+     * How many verification emails one survivor can ask for per minute, the same as Fortify's own route allows.
+     */
+    public const VERIFICATION_EMAILS_PER_MINUTE = 6;
 
     public string $name = '';
 
@@ -99,6 +105,12 @@ class Profile extends Component
 
         if ($user->hasVerifiedEmail()) {
             $this->redirectIntended(default: route('dashboard', absolute: false));
+
+            return;
+        }
+
+        if (RateLimiter::hit('verification-emails:'.$user->id) > self::VERIFICATION_EMAILS_PER_MINUTE) {
+            Flux::toast(variant: 'danger', text: __('You have asked for a lot of emails. Try again in a minute.'));
 
             return;
         }
