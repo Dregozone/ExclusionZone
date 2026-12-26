@@ -147,6 +147,8 @@ return [
     'features' => [
         Features::registration(),
         Features::resetPasswords(),
+        // Only recruits are asked to confirm their address, and nobody is locked out without it
+        Features::emailVerification(),
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,

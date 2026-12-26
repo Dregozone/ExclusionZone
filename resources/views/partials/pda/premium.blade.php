@@ -13,6 +13,7 @@
     <p class="text-xs text-zinc-500">
         Pure style upgrades. No stat boosts, no yield bonuses, no combat modifiers.
         <a href="{{ route($isSupporter ? 'supporter.edit' : 'supporters') }}" class="text-emerald-400 hover:underline">{{ $isSupporter ? 'Your membership' : 'Support the Zone' }}</a>
+        &middot; <a href="{{ route('recruit.edit') }}" class="text-emerald-400 hover:underline">Recruit a friend</a>
     </p>
 
     @if ($isSupporter || $cosmeticPresets->isNotEmpty())

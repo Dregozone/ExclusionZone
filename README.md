@@ -24,6 +24,31 @@ What's in the game now:
 - **Roles and staff tools:** `admin`, `moderator`, `premium`, `user` and `guest` roles, admin editors for the world, items, enemies, skills and quests, role changes with an audit log, and moderator mutes.
 - **Supporters:** monthly, yearly or lifetime membership through Stripe, on top of any role. Cosmetics only: outfits, themes, flair, PDA skins, radio emotes and saved looks. Nobody buys strength. Set `STRIPE_KEY`, `STRIPE_SECRET` and `STRIPE_WEBHOOK_SECRET` to open it; the supporter page says "Opening soon" until then.
 
+## Recruiting and discount codes
+
+**In short:** every survivor has a link. A friend who joins through it, and the survivor who sent them, get looks nobody can buy. Discount codes go in the same box and take money off a membership instead.
+
+| The recruit… | The recruit gets | The recruiter gets |
+|---|---|---|
+| signs up with a link or code | Fresh Boots radio emote | |
+| confirms their email and finishes the first-day quests | Vouched For flair | a look at 1, 3, 5 and 10 recruits |
+| becomes a supporter | | Quartermaster Greatcoat, and a free month each time, once 14 days have passed without a refund |
+| is still a supporter 90 days later | | Northern Lights Nameplate |
+
+- **Changing the rules:** the waiting times and limits are in `config/recruiting.php`. Each look is a row of `premium_cosmetics`, and its `recruiting_reward` says what earns it. A new look also needs its colours in `resources/css/app.css`.
+- **How rewards are given:** `php artisan referrals:reward` runs daily, checks every recruit and gives what's been earned and not given yet. If Stripe fails, it tries again the next day.
+- **What a free month does:** a paying supporter gets a month's price off their next bill, a lifetime supporter needs nothing, and anyone else becomes a supporter for a month.
+- **Discount codes:** made at `/admin/discount-codes`, which creates a coupon in Stripe for each plan. Codes can be shared as links: `/r/CODE`. The Stripe key needs to write coupons, checkout sessions and customer balances, and read charges.
+
+| Example | Percent off | Months | Plans | Other |
+|---|---|---|---|---|
+| Family | 50 | empty (for as long as they support) | all | a "most uses" limit |
+| Friends | 25 | 12 | all | |
+| Black Friday, a year for £20 | 33.33 | 12 | yearly | a last day |
+| Black Friday, lifetime for £55 | 26.67 | empty | lifetime | a last day |
+
+For completely free access, give a complimentary membership at `/admin/change-user-role` instead.
+
 ## Prerequisites
 
 - PHP 8.3+

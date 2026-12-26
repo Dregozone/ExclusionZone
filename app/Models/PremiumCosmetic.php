@@ -27,6 +27,7 @@ class PremiumCosmetic extends Model
         'lifetime_only',
         'available_from',
         'available_until',
+        'recruiting_reward',
     ];
 
     protected function casts(): array
@@ -52,6 +53,16 @@ class PremiumCosmetic extends Model
     }
 
     /**
+     * What supporting the Zone earns, which leaves out looks only recruiting survivors does.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeForSupporters(Builder $query): void
+    {
+        $query->whereNull('recruiting_reward');
+    }
+
+    /**
      * The key the look is styled by: `ez-theme-{key}` for UI themes, `ez-flair-{key}` for flair, `ez-outfit-{key}`
      * for outfits and `ez-pda-{key}` for PDA skins.
      */
@@ -66,15 +77,32 @@ class PremiumCosmetic extends Model
     }
 
     /**
-     * How a supporter comes by it.
+     * How a survivor comes by it.
      */
     public function unlockLabel(): string
     {
         return match (true) {
+            $this->recruiting_reward !== null => $this->recruitingLabel(),
             $this->lifetime_only => 'Lifetime supporters',
             $this->available_until !== null => 'Seasonal, until '.$this->available_until->format('j M Y'),
             $this->months_required > 1 => "{$this->months_required} months of support",
             default => 'Starter kit',
+        };
+    }
+
+    /**
+     * What earns a recruiting look: "recruits_3" is 3 recruits who finished their first day.
+     */
+    private function recruitingLabel(): string
+    {
+        $recruits = (int) Str::after($this->recruiting_reward, 'recruits_');
+
+        return match ($this->recruiting_reward) {
+            'joined' => 'Join through a friend',
+            'finished' => 'Join through a friend and finish your first day',
+            'paid' => 'Recruit a supporter',
+            'retained' => 'Recruit a supporter who stays '.config('recruiting.retained_after_days').' days',
+            default => 'Recruit '.$recruits.' '.Str::plural('survivor', $recruits),
         };
     }
 }

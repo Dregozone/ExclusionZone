@@ -48,6 +48,7 @@ class Supporter extends Component
         return match (true) {
             $user->lifetime_supporter_at !== null => 'Lifetime supporter since '.$user->lifetime_supporter_at->format('j F Y').'. Nothing more to pay.',
             $user->premium_until?->isFuture() && $ends !== null => 'Active until '.$ends->format('j F Y').'. It will not renew.',
+            $user->premium_until?->isFuture() && $user->free_support_months > 0 && ! $user->subscribed(User::SUPPORTER_SUBSCRIPTION) => 'Free membership until '.$user->premium_until->format('j F Y').', for recruiting a supporter.',
             $user->premium_until?->isFuture() ?? false => 'Active. Renews automatically until you cancel.',
             $user->premium_active => 'Complimentary membership.',
             $user->premium_until !== null => 'Your membership ended on '.$user->premium_until->format('j F Y').'. Everything you received is still yours.',
@@ -70,6 +71,7 @@ class Supporter extends Component
         }
 
         $upcoming = PremiumCosmetic::query()
+            ->forSupporters()
             ->where('lifetime_only', false)
             ->where('months_required', '>', $user->monthsOfSupport())
             ->orderBy('months_required')

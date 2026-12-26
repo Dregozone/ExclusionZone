@@ -580,7 +580,29 @@ select:focus[data-flux-control] {
     text-underline-offset: 3px;
 }
 
-/* Supporter PDA casings */
+.ez-flair-vouched-for {
+    color: #b9e8a0;
+    font-weight: 600;
+    text-decoration: underline dotted 1px;
+    text-underline-offset: 3px;
+}
+
+.ez-flair-pathfinder {
+    color: #ffcf7a;
+    font-weight: 600;
+    text-shadow: 0 0 8px rgb(255 180 70 / 0.6);
+}
+
+.ez-flair-northern-lights-nameplate {
+    background: linear-gradient(90deg, #7dffc4, #7ec8ff, #c9a0ff, #7dffc4) 0 center / 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 700;
+    animation: ez-flair-shimmer 7s linear infinite;
+}
+
+/* Supporter and recruiter PDA casings */
 .ez-pda-field-olive-pda {
     background-image: linear-gradient(to bottom, #6b7048, #3b3f27, #1b1d11);
 }
@@ -591,6 +613,10 @@ select:focus[data-flux-control] {
 
 .ez-pda-gold-dosimeter-pda {
     background-image: linear-gradient(to bottom, #cda95a, #725a27, #2a200d);
+}
+
+.ez-pda-convoy-pda {
+    background-image: linear-gradient(to bottom, #c7772e, #5b3a1f, #1a1511);
 }
 
 /* Premium outfit badges on the survivor HUD */
@@ -623,6 +649,16 @@ select:focus[data-flux-control] {
 .ez-outfit-legend-of-the-zone-longcoat {
     border-color: rgb(255 217 138 / 0.5);
     color: #ffd98a;
+}
+
+.ez-outfit-convoy-leader-jacket {
+    border-color: rgb(255 160 80 / 0.55);
+    color: #ffb877;
+}
+
+.ez-outfit-quartermaster-greatcoat {
+    border-color: rgb(201 160 255 / 0.5);
+    color: #d9bdff;
 }
 
 .ez-outfit-neon-hazmat-variant {
