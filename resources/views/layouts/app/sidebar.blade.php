@@ -94,6 +94,9 @@
                         <flux:sidebar.item icon="scale" :href="route('admin.balance')" :current="request()->routeIs('admin.balance')" wire:navigate>
                             {{ __('Economy Balance') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="tag" :href="route('admin.discount-codes')" :current="request()->routeIs('admin.discount-codes')" wire:navigate>
+                            {{ __('Discount Codes') }}
+                        </flux:sidebar.item>
                     </flux:sidebar.group>
                     @endif
                 </flux:sidebar.nav>

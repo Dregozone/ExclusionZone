@@ -3,6 +3,7 @@
 namespace App\Listeners;
 
 use App\Actions\Supporter\EndSupporterBilling;
+use App\Actions\Supporter\ManageDiscountCodes;
 use App\Actions\Supporter\RecordSupporterPayment;
 use App\Actions\Supporter\RefundLifetimeSupport;
 use App\Models\User;
@@ -22,6 +23,7 @@ class SyncSupporterMembership
         private RecordSupporterPayment $recordSupporterPayment,
         private RefundLifetimeSupport $refundLifetimeSupport,
         private EndSupporterBilling $endSupporterBilling,
+        private ManageDiscountCodes $manageDiscountCodes,
     ) {}
 
     public function handle(WebhookReceived $event): void
@@ -63,6 +65,8 @@ class SyncSupporterMembership
             $invoice['currency'],
             coversUntil: $end,
         );
+
+        $this->manageDiscountCodes->recordPayment($user, $invoice['parent']['subscription_details']['metadata']['discount_code'] ?? null);
     }
 
     /**
@@ -86,6 +90,8 @@ class SyncSupporterMembership
             $session['currency'],
             stripePaymentIntent: $session['payment_intent'] ?? null,
         );
+
+        $this->manageDiscountCodes->recordPayment($user, $session['metadata']['discount_code'] ?? null);
 
         // They have nothing more to pay, so a running membership must not renew.
         $this->endSupporterBilling->atPeriodEnd($user);

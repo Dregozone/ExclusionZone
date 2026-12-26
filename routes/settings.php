@@ -2,6 +2,7 @@
 
 use App\Livewire\Settings\Appearance;
 use App\Livewire\Settings\Profile;
+use App\Livewire\Settings\Recruit;
 use App\Livewire\Settings\Security;
 use App\Livewire\Settings\Supporter;
 use Illuminate\Support\Facades\Route;
@@ -12,6 +13,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::livewire('settings/profile', Profile::class)->name('profile.edit');
     Route::livewire('settings/supporter', Supporter::class)->name('supporter.edit');
+    Route::livewire('settings/recruit', Recruit::class)->name('recruit.edit');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

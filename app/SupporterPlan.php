@@ -27,9 +27,12 @@ enum SupporterPlan: string
         return (int) config("supporters.prices.{$this->value}");
     }
 
-    public function price(): string
+    /**
+     * The price to show, with any discount taken off.
+     */
+    public function price(float $percentOff = 0): string
     {
-        return Number::currency($this->amount() / 100, strtoupper(config('cashier.currency')), config('cashier.currency_locale'));
+        return Number::currency(round($this->amount() * (1 - $percentOff / 100)) / 100, strtoupper(config('cashier.currency')), config('cashier.currency_locale'));
     }
 
     public function billing(): string

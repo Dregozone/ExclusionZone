@@ -47,6 +47,7 @@ class User extends Authenticatable
         'duels_won' => 0,
         'duels_lost' => 0,
         'duels_drawn' => 0,
+        'free_support_months' => 0,
     ];
 
     protected static function booted(): void
@@ -93,6 +94,7 @@ class User extends Authenticatable
             'bazaar_scrip_earned' => 'integer',
             'accepts_duels' => 'boolean',
             'duel_rating' => 'integer',
+            'free_support_months' => 'integer',
         ];
     }
 
@@ -296,14 +298,14 @@ class User extends Authenticatable
 
     /**
      * How many months of support the survivor's payments add up to, which decides the rewards they have earned.
-     * A complimentary membership counts as a year.
+     * A complimentary membership counts as a year, and free months earned by recruiting count too.
      */
     public function monthsOfSupport(): int
     {
         $paidMonths = $this->supporterPayments()->kept()->get()
             ->sum(fn (SupporterPayment $payment): int => $payment->plan->months());
 
-        return max($paidMonths, $this->premium_active ? SupporterPlan::Yearly->months() : 0);
+        return max($paidMonths + $this->free_support_months, $this->premium_active ? SupporterPlan::Yearly->months() : 0);
     }
 
     public function ownsCosmetic(PremiumCosmetic $cosmetic): bool
