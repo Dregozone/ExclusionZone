@@ -19,6 +19,7 @@ class GrantSupporterCosmetics
         }
 
         $earnedIds = PremiumCosmetic::query()
+            ->forSupporters()
             ->inSeason()
             ->where('gameplay_bonus', 'none')
             ->where('months_required', '<=', $user->monthsOfSupport())

@@ -37,6 +37,7 @@ class RefundLifetimeSupport
             $user->forceFill(['lifetime_supporter_at' => null])->save();
 
             $unearnedIds = PremiumCosmetic::query()
+                ->forSupporters()
                 ->where(fn ($query) => $query->where('lifetime_only', true)->orWhere('months_required', '>', $user->monthsOfSupport()))
                 ->pluck('id');
 

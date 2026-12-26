@@ -9,6 +9,8 @@ use Laravel\Cashier\Checkout;
 
 class StartSupporterCheckout
 {
+    public function __construct(private ManageDiscountCodes $manageDiscountCodes) {}
+
     /**
      * Whether payments are set up. Without the webhook secret Stripe's messages can't be trusted, so nobody
      * could receive what they paid for.
@@ -37,7 +39,14 @@ class StartSupporterCheckout
             throw new AuthorizationException('You already have a membership. To switch plan, cancel it in your supporter settings and pick the new one when it ends.');
         }
 
-        $metadata = ['type' => User::SUPPORTER_SUBSCRIPTION, 'plan' => $plan->value];
+        $discountCode = $this->manageDiscountCodes->activeFor($user);
+        $coupon = $discountCode?->couponFor($plan);
+
+        $metadata = [
+            'type' => User::SUPPORTER_SUBSCRIPTION,
+            'plan' => $plan->value,
+            ...($coupon === null ? [] : ['discount_code' => (string) $discountCode->id]),
+        ];
 
         return $user->checkout([[
             'quantity' => 1,
@@ -50,6 +59,7 @@ class StartSupporterCheckout
         ]], [
             'mode' => $plan->interval() === null ? 'payment' : 'subscription',
             'metadata' => $metadata,
+            ...($coupon === null ? [] : ['discounts' => [['coupon' => $coupon]]]),
             ...($plan->interval() === null ? [] : ['subscription_data' => ['metadata' => $metadata]]),
             'success_url' => route('supporter.edit', ['checkout' => 'done']),
             'cancel_url' => route('supporters'),

@@ -74,6 +74,7 @@ class BuildCityMenuData
                     'cosmetics' => PremiumCosmetic::query()
                         ->where(fn ($query) => $query->inSeason()->orWhereIn('id', $ownedCosmeticIds))
                         ->orderBy('cosmetic_type')
+                        ->orderBy('recruiting_reward')
                         ->orderBy('lifetime_only')
                         ->orderBy('months_required')
                         ->orderBy('name')

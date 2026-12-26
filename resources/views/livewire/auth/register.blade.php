@@ -5,6 +5,10 @@
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
+        @if (session()->has(\App\Actions\Recruiting\HandleCodes::RECRUIT_SESSION_KEY))
+            <div class="ez-card p-4 text-sm text-ez-ink" data-test="recruited">{{ __('A survivor sent you. Sign up and the Fresh Boots radio emote is yours.') }}</div>
+        @endif
+
         <form method="POST" action="{{ route('register.store') }}" class="flex flex-col gap-6">
             @csrf
             <!-- Name -->
@@ -50,6 +54,16 @@
                 autocomplete="new-password"
                 :placeholder="__('Confirm password')"
                 viewable
+            />
+
+            <!-- Recruit or discount code -->
+            <flux:input
+                name="code"
+                :label="__('Recruit or discount code (optional)')"
+                :value="old('code', app(\App\Actions\Recruiting\HandleCodes::class)->remembered())"
+                type="text"
+                maxlength="32"
+                autocomplete="off"
             />
 
             <div class="flex items-center justify-end">

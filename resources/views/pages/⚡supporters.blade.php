@@ -1,16 +1,63 @@
 <?php
 
+use App\Actions\Recruiting\HandleCodes;
+use App\Actions\Supporter\ManageDiscountCodes;
 use App\Actions\Supporter\StartSupporterCheckout;
+use App\Models\DiscountCode;
 use App\Models\PremiumCosmetic;
 use App\Models\User;
 use App\SupporterPlan;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 new #[Title('Support the Zone')] class extends Component
 {
+    /**
+     * A friend's recruit code or a discount code.
+     */
+    #[Url(except: '')]
+    public string $code = '';
+
+    public ?string $codeResult = null;
+
+    #[Computed]
+    public function discountCode(): ?DiscountCode
+    {
+        return auth()->check() ? app(ManageDiscountCodes::class)->activeFor(auth()->user()) : null;
+    }
+
+    /**
+     * The percentage off a plan with the survivor's code.
+     */
+    public function percentOff(SupporterPlan $plan): float
+    {
+        return $this->discountCode?->couponFor($plan) === null ? 0 : (float) $this->discountCode->percent_off;
+    }
+
+    public function applyCode(HandleCodes $codes): void
+    {
+        if (auth()->guest() || blank($this->code)) {
+            return;
+        }
+
+        $throttleKey = 'apply-code|'.auth()->id();
+        $this->codeResult = RateLimiter::tooManyAttempts($throttleKey, 10) ? null : $codes->applyToUser(auth()->user(), $this->code);
+
+        if ($this->codeResult === null) {
+            RateLimiter::hit($throttleKey, 600);
+
+            throw ValidationException::withMessages(['code' => 'This code isn\'t right, has ended, or can\'t be used on your account.']);
+        }
+
+        unset($this->discountCode);
+        $this->reset('code');
+    }
+
     /**
      * What supporters receive, grouped by how it is earned, in the order it is earned.
      *
@@ -20,6 +67,7 @@ new #[Title('Support the Zone')] class extends Component
     public function rewards(): Collection
     {
         return PremiumCosmetic::query()
+            ->forSupporters()
             ->inSeason()
             ->orderBy('lifetime_only')
             ->orderBy('available_until')
@@ -64,7 +112,10 @@ new #[Title('Support the Zone')] class extends Component
             @php($unavailable = $this->unavailableReason($plan))
             <section wire:key="plan-{{ $plan->value }}" class="ez-panel flex flex-col p-6" data-test="plan-{{ $plan->value }}">
                 <h2 class="ez-label !text-ez-signal">{{ $plan->label() }}</h2>
-                <p class="mt-3"><span class="ez-numeral text-6xl text-ez-ink">{{ $plan->price() }}</span> <span class="text-sm text-ez-muted">{{ $plan->billing() }}</span></p>
+                <p class="mt-3"><span class="ez-numeral text-6xl text-ez-ink">{{ $plan->price($this->percentOff($plan)) }}</span> <span class="text-sm text-ez-muted">{{ $plan->billing() }}</span></p>
+                @if ($this->percentOff($plan) > 0)
+                    <p class="mt-1 text-sm text-ez-signal" data-test="discounted-{{ $plan->value }}">{{ $this->discountCode->code }}: <s class="text-ez-muted">{{ $plan->price() }}</s></p>
+                @endif
                 <p class="mt-4 flex-1 text-sm leading-6 text-ez-muted">{{ $plan->description() }}</p>
                 @if ($unavailable)
                     <flux:button class="mt-6 w-full" disabled>{{ $unavailable }}</flux:button>
@@ -79,6 +130,24 @@ new #[Title('Support the Zone')] class extends Component
             </section>
         @endforeach
     </div>
+
+    @auth
+        <form wire:submit="applyCode" class="max-w-md space-y-2" data-test="apply-code">
+            <flux:field>
+                <flux:label>Recruit or discount code</flux:label>
+                <flux:input.group>
+                    <flux:input wire:model="code" maxlength="32" autocomplete="off" />
+                    <flux:button type="submit">Apply</flux:button>
+                </flux:input.group>
+                <flux:error name="code" />
+            </flux:field>
+            @if ($codeResult)
+                <p class="text-sm text-ez-signal" role="status">{{ $codeResult }}</p>
+            @elseif ($this->discountCode)
+                <p class="text-sm text-ez-muted">{{ $this->discountCode->code }}: {{ $this->discountCode->offer() }}.</p>
+            @endif
+        </form>
+    @endauth
 
     <section>
         <h2 class="ez-display text-4xl text-ez-ink">What you unlock</h2>
