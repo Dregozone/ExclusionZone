@@ -12,6 +12,7 @@ class UserCosmeticLoadout extends Model
         'outfit_skin_id',
         'ui_theme_id',
         'profile_flair_id',
+        'pda_skin_id',
     ];
 
     public function user(): BelongsTo
@@ -32,5 +33,10 @@ class UserCosmeticLoadout extends Model
     public function profileFlair(): BelongsTo
     {
         return $this->belongsTo(PremiumCosmetic::class, 'profile_flair_id');
+    }
+
+    public function pdaSkin(): BelongsTo
+    {
+        return $this->belongsTo(PremiumCosmetic::class, 'pda_skin_id');
     }
 }

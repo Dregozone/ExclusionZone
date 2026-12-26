@@ -10,6 +10,7 @@ use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\PdaAlertController;
 use App\Http\Controllers\PdaTabController;
 use App\Http\Controllers\QuestController;
+use App\Http\Controllers\SupporterController;
 use App\Livewire\Admin\BalanceDashboard;
 use App\Livewire\Admin\ChangeUserRole;
 use App\Livewire\Admin\GiveItem;
@@ -33,6 +34,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::livewire('/', 'pages::landing.page')->name('home');
 Route::livewire('/landing', 'pages::landing.page')->name('landing');
+Route::livewire('/supporters', 'pages::supporters')->name('supporters');
 Route::livewire('/world-map', WorldMap::class)->name('world-map');
 Route::livewire('/high-scores', 'pages::high-scores')->name('high-scores');
 
@@ -81,6 +83,11 @@ Route::middleware(['auth'])->group(function () {
     Route::post('dashboard/first-day/skip', [GameActionController::class, 'skipFirstDay'])->name('first-day.skip');
     Route::post('dashboard/hooks/{feature}', [GameActionController::class, 'visitHook'])->name('feature-hook.store');
     Route::post('dashboard/cosmetics', [GameActionController::class, 'equipCosmetic'])->name('cosmetics.store');
+    Route::delete('dashboard/cosmetics/{type}', [GameActionController::class, 'takeOffCosmetic'])->name('cosmetics.destroy');
+    Route::post('dashboard/cosmetic-presets/{slot}/save', [GameActionController::class, 'saveCosmeticPreset'])->whereIn('slot', range(1, config('supporters.preset_slots')))->name('cosmetic-presets.save');
+    Route::post('dashboard/cosmetic-presets/{slot}/wear', [GameActionController::class, 'wearCosmeticPreset'])->whereIn('slot', range(1, config('supporters.preset_slots')))->name('cosmetic-presets.wear');
+    Route::post('supporters/checkout/{plan}', [SupporterController::class, 'checkout'])->middleware('throttle:10,1')->name('supporters.checkout');
+    Route::post('settings/supporter/portal', [SupporterController::class, 'portal'])->middleware('throttle:10,1')->name('supporter.portal');
     Route::post('dashboard/moderation/mutes', [ModerationController::class, 'store'])->name('moderation.mutes.store');
     Route::post('dashboard/quests/{quest}/accept', [QuestController::class, 'accept'])->name('quest.accept');
     Route::post('dashboard/quest-steps/{questStep}/interact', [QuestController::class, 'interact'])->name('quest-step.interact');

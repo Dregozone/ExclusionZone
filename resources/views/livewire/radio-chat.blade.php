@@ -86,6 +86,13 @@
             </div>
         @else
         <form wire:submit="send" class="shrink-0 border-t border-zinc-800/80 bg-zinc-900/50 p-2">
+            @if ($this->emotes->isNotEmpty())
+                <div class="mb-2 flex gap-1.5 overflow-x-auto" role="group" aria-label="Emotes">
+                    @foreach ($this->emotes as $emote)
+                        <button type="button" wire:key="emote-{{ $emote->id }}" wire:click="sendEmote({{ $emote->id }})" wire:loading.attr="disabled" title="{{ auth()->user()->name }} {{ $emote->description }}" class="shrink-0 rounded-sm border border-zinc-700 px-2 py-1 font-mono text-[10px] text-ez-phosphor transition-colors hover:border-emerald-500/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500" data-test="emote-{{ $emote->styleKey() }}">{{ $emote->name }}</button>
+                    @endforeach
+                </div>
+            @endif
             <div class="flex items-center gap-2">
                 <label for="radio-message" class="sr-only">Message</label>
                 <input

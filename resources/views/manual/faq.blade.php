@@ -4,7 +4,8 @@
             ['Do I need an account to read the manual?', 'No. The whole manual is public. You only need an account to play.'],
             ['Where do I start?', 'Every survivor starts in <a href="'.route('manual.location', 'kyiv').'">Kyiv</a>, Ukraine, with every skill at level 1. Follow <a href="'.route('manual.guide', 'getting-started').'">Just arrived</a> for your first hour.'],
             ['What should I do first?', 'Start a level 1 job in Kyiv such as District patrols or Shelter repair, eat when hunger passes 50, and start the first story chapter, Static, from Contracts in your PDA.'],
-            ['Is it free?', 'Yes. Premium only adds cosmetics: outfits, themes and flair. It never adds strength, skills or items.'],
+            ['Is it free?', 'Yes. <a href="'.route('supporters').'">Supporting the Zone</a> only adds cosmetics: outfits, themes, flair, PDA skins and radio emotes. It never adds strength, skills or items.'],
+            ['What happens if I stop supporting?', 'You keep every cosmetic you received. You just stop receiving new ones.'],
         ],
         'Skills & work' => [
             ['How do I level up a skill?', 'Do actions that train it. Each level costs a little more XP than the last; the XP and levels table in the skills guide lists them all. Each <a href="'.route('manual.skills').'">skill page</a> lists every action with its level requirement and XP.'],

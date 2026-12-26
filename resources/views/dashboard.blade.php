@@ -534,7 +534,7 @@
                         </p>
                     @endif
                     <p class="inline-flex items-center rounded-sm border border-zinc-700 px-2.5 py-1 font-mono text-[11px] text-ez-muted">
-                        {{ Str::headline($player->role_key) }} · Premium {{ $player->hasPremiumEntitlement() ? 'active' : 'inactive' }} · {{ $player->isMuted() ? 'Muted on radio' : 'Radio open' }}
+                        {{ Str::headline($player->role_key) }} · {{ $player->hasPremiumEntitlement() ? 'Supporter' : 'Not a supporter' }} · {{ $player->isMuted() ? 'Muted on radio' : 'Radio open' }}
                     </p>
                 </div>
 

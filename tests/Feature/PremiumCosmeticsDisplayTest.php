@@ -5,6 +5,7 @@ use App\Livewire\RadioChat;
 use App\Models\PremiumCosmetic;
 use App\Models\RadioMessage;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Livewire\Livewire;
 
 function equip(User $user, string $cosmeticName): void
@@ -23,19 +24,19 @@ test('an equipped ui theme puts its class on the signed-in layout', function () 
         ->assertSee('data-ez-theme="retro-crt-theme"', false);
 });
 
-test('a lapsed premium survivor loses their theme, outfit and flair', function () {
+test('a lapsed premium survivor keeps wearing the cosmetics they received', function () {
     $lapsed = User::factory()->premium()->create();
     equip($lapsed, 'Dark Ash Theme');
     equip($lapsed, 'Wasteland Ranger Set');
-    equip($lapsed, 'Animated Nameplate');
     $lapsed->forceFill(['premium_active' => false])->save();
+    equip($lapsed, 'Animated Nameplate');
 
     $this->actingAs($lapsed)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertDontSee('ez-theme-dark-ash-theme', false)
-        ->assertDontSee('data-test="outfit-badge"', false)
-        ->assertDontSee('ez-flair-animated-nameplate', false);
+        ->assertSee('ez-theme-dark-ash-theme', false)
+        ->assertSee('data-test="outfit-badge"', false)
+        ->assertSee('ez-flair-animated-nameplate', false);
 });
 
 test('an equipped outfit shows on the city menu survivor panel', function () {
@@ -54,9 +55,6 @@ test('flair renders in radio for a premium sender and not for a non-premium one'
     equip($premium, 'Animated Nameplate');
 
     $plain = User::factory()->create(['name' => 'Plain Pavel']);
-    $plain->cosmeticLoadout()->updateOrCreate(['user_id' => $plain->id], [
-        'profile_flair_id' => PremiumCosmetic::query()->where('name', 'Animated Nameplate')->value('id'),
-    ]);
 
     RadioMessage::query()->create(['user_id' => $premium->id, 'body' => 'Glowing tonight']);
     RadioMessage::query()->create(['user_id' => $plain->id, 'body' => 'Just me']);
@@ -68,11 +66,10 @@ test('flair renders in radio for a premium sender and not for a non-premium one'
         ->and($html)->toContain('Plain Pavel');
 });
 
-test('staff without premium do not show cosmetics', function () {
+test('staff without premium cannot equip cosmetics', function () {
     $admin = User::factory()->asRole('admin')->create();
-    $admin->cosmeticLoadout()->updateOrCreate(['user_id' => $admin->id], [
-        'ui_theme_id' => PremiumCosmetic::query()->where('name', 'Retro CRT Theme')->value('id'),
-    ]);
 
-    expect($admin->fresh()->equippedCosmetic('uiTheme'))->toBeNull();
+    expect(fn () => equip($admin, 'Retro CRT Theme'))->toThrow(AuthorizationException::class)
+        ->and($admin->canPerformTask('equip_cosmetic'))->toBeFalse()
+        ->and($admin->fresh()->equippedCosmetic('uiTheme'))->toBeNull();
 });

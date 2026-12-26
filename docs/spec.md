@@ -34,7 +34,7 @@ User types:
 
 Rules:
 - Only admins may change another user’s role.
-- Cosmetic access is premium-entitlement only (staff/admin privileges do not automatically grant premium cosmetics).
+- Cosmetic access is premium-entitlement only (staff/admin privileges do not automatically grant premium cosmetics). The entitlement is a supporter membership on top of any role; the `premium` role still exists but is no longer assigned.
 - Required relationship checks:
   - `Users -> roles -> tasks`
   - `Users -> location -> city -> actions`
@@ -160,6 +160,8 @@ Rules:
 | 4 | ui_theme | Dark Ash Theme | none |
 | 5 | profile_flair | Animated Nameplate | none |
 
+Later additions (PDA skins, radio emotes, seasonal outfits, a monthly reward track and two lifetime pieces) are in the `2026_12_25_100011` migration.
+
 ## 5. User Stories by User Type
 
 ### Guest
@@ -236,6 +238,8 @@ Action families:
 - Cosmetic emotes
 - Expanded cosmetic loadout slots
 
+Membership is monthly, yearly or lifetime (prices in `config/supporters.php`), paid through Stripe. Rewards are handed over while it is active: a starter kit, one reward at each step of a 12-month track (a yearly or lifetime payment opens all of it), each season's outfit, and two lifetime-only pieces. After a membership lapses the survivor keeps and can wear what they received, but gets nothing new.
+
 Constraint: no pay-to-win bonuses (no combat/resource/stat boosts).
 
 ## 10. Suggested Screen Data Composition
@@ -245,7 +249,7 @@ Constraint: no pay-to-win bonuses (no combat/resource/stat boosts).
 4. Optional overlays: weather modifiers, danger/trouble, local events
 
 ## 11. Additional Considerations
-1. Should premium be modeled as role or as subscription layered over base role?
+1. Should premium be modeled as role or as subscription layered over base role? **Decided:** a membership layered over the base role (§9).
 2. What is the PvP policy (always-on, opt-in, event-based)?
 3. Are weather/trouble values static seeds only, or dynamic over time?
 4. Should moderators get audit visibility for role changes without change rights?

@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Actions\Game\ChangeUserRole as ChangeUserRoleAction;
+use App\Actions\Supporter\GrantSupporterCosmetics;
 use App\Models\Role;
 use App\Models\User;
 use Flux\Flux;
@@ -36,6 +37,7 @@ class ChangeUserRole extends Component
     public function roles(): Collection
     {
         return Role::query()
+            ->assignable()
             ->with('tasks')
             ->orderBy('name')
             ->get(['id', 'key', 'name']);
@@ -89,7 +91,7 @@ class ChangeUserRole extends Component
         }
 
         /** @var Role $role */
-        $role = Role::query()->findOrFail($validated['selectedRoleId']);
+        $role = Role::query()->assignable()->findOrFail($validated['selectedRoleId']);
 
         /** @var User $actor */
         $actor = auth()->user();
@@ -102,5 +104,19 @@ class ChangeUserRole extends Component
             'name' => $target->name,
             'role' => $role->name,
         ]));
+    }
+
+    /**
+     * Give or end a complimentary supporter membership, which sits on top of any role. What it unlocked stays.
+     */
+    public function toggleComplimentaryMembership(GrantSupporterCosmetics $grantSupporterCosmetics): void
+    {
+        $target = User::query()->findOrFail($this->selectedUserId);
+        $target->forceFill(['premium_active' => ! $target->premium_active])->save();
+        $grantSupporterCosmetics($target);
+
+        Flux::toast(variant: 'success', text: $target->premium_active
+            ? __(':name now has a complimentary membership.', ['name' => $target->name])
+            : __(':name no longer has a complimentary membership.', ['name' => $target->name]));
     }
 }

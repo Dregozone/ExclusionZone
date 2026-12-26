@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [TrackUserActivity::class]);
 
+        // Stripe can't send a CSRF token; Cashier checks its signature instead.
+        $middleware->preventRequestForgery(except: ['stripe/webhook']);
+
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
         ]);

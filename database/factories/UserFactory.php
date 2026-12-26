@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Actions\Supporter\GrantSupporterCosmetics;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -59,11 +60,14 @@ class UserFactory extends Factory
         ]);
     }
 
+    /**
+     * An active supporter (complimentary membership) who has received their rewards.
+     */
     public function premium(): static
     {
         return $this->state(fn () => [
             'premium_active' => true,
-        ]);
+        ])->afterCreating(fn (User $user) => app(GrantSupporterCosmetics::class)($user));
     }
 
     public function admin(): static

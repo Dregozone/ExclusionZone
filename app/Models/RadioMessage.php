@@ -20,6 +20,7 @@ class RadioMessage extends Model
         'city_id',
         'crew_id',
         'body',
+        'premium_cosmetic_id',
         'is_announcement',
     ];
 

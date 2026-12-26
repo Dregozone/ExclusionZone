@@ -69,8 +69,13 @@ class BuildCityMenuData
                     'crewInvites' => $user->crewInvites()->with(['crew' => fn ($query) => $query->withCount('memberships'), 'inviter:id,name'])->latest('id')->get(),
                 ],
                 'premium' => [
+                    'ownedCosmeticIds' => $ownedCosmeticIds = $user->cosmetics()->pluck('premium_cosmetics.id'),
+                    'cosmeticPresets' => $user->cosmeticPresets()->get(['id', 'slot']),
                     'cosmetics' => PremiumCosmetic::query()
+                        ->where(fn ($query) => $query->inSeason()->orWhereIn('id', $ownedCosmeticIds))
                         ->orderBy('cosmetic_type')
+                        ->orderBy('lifetime_only')
+                        ->orderBy('months_required')
                         ->orderBy('name')
                         ->get()
                         ->mapToGroups(fn (PremiumCosmetic $cosmetic): array => [$cosmetic->cosmetic_type => $cosmetic]),
@@ -99,6 +104,7 @@ class BuildCityMenuData
             'cosmeticLoadout.outfitSkin',
             'cosmeticLoadout.uiTheme',
             'cosmeticLoadout.profileFlair',
+            'cosmeticLoadout.pdaSkin',
             'userQuests.quest.steps.city',
             'userQuests.quest.steps.requiredItem',
             'userQuests.quest.steps.requiredCityAction',

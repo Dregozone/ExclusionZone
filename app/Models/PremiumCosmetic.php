@@ -2,22 +2,79 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class PremiumCosmetic extends Model
 {
+    /**
+     * Where each wearable type sits in a loadout. Radio emotes aren't worn; they are sent.
+     */
+    public const LOADOUT_COLUMNS = [
+        'outfit_skin' => 'outfit_skin_id',
+        'ui_theme' => 'ui_theme_id',
+        'profile_flair' => 'profile_flair_id',
+        'pda_skin' => 'pda_skin_id',
+    ];
+
     protected $fillable = [
         'cosmetic_type',
         'name',
+        'description',
         'gameplay_bonus',
+        'months_required',
+        'lifetime_only',
+        'available_from',
+        'available_until',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'months_required' => 'integer',
+            'lifetime_only' => 'boolean',
+            'available_from' => 'immutable_date',
+            'available_until' => 'immutable_date',
+        ];
+    }
+
     /**
-     * The key the look is styled by: `ez-theme-{key}` for UI themes, `ez-flair-{key}` for flair, `ez-outfit-{key}` for outfits.
+     * Cosmetics being handed out today: everything without a season, and what is in season.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeInSeason(Builder $query): void
+    {
+        $query
+            ->where(fn (Builder $query) => $query->whereNull('available_from')->orWhereDate('available_from', '<=', today()))
+            ->where(fn (Builder $query) => $query->whereNull('available_until')->orWhereDate('available_until', '>=', today()));
+    }
+
+    /**
+     * The key the look is styled by: `ez-theme-{key}` for UI themes, `ez-flair-{key}` for flair, `ez-outfit-{key}`
+     * for outfits and `ez-pda-{key}` for PDA skins.
      */
     public function styleKey(): string
     {
         return Str::slug($this->name);
+    }
+
+    public function isEmote(): bool
+    {
+        return $this->cosmetic_type === 'radio_emote';
+    }
+
+    /**
+     * How a supporter comes by it.
+     */
+    public function unlockLabel(): string
+    {
+        return match (true) {
+            $this->lifetime_only => 'Lifetime supporters',
+            $this->available_until !== null => 'Seasonal, until '.$this->available_until->format('j M Y'),
+            $this->months_required > 1 => "{$this->months_required} months of support",
+            default => 'Starter kit',
+        };
     }
 }

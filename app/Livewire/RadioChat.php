@@ -7,6 +7,7 @@ use App\Actions\Game\TrackPdaAlerts;
 use App\Livewire\Concerns\ModeratesRadioMessages;
 use App\Models\City;
 use App\Models\Crew;
+use App\Models\PremiumCosmetic;
 use App\Models\RadioMessage;
 use App\Models\User;
 use App\Models\UserMute;
@@ -135,18 +136,46 @@ class RadioChat extends Component
             'message' => ['required', 'string', 'max:'.RadioMessage::MAX_LENGTH],
         ]);
 
+        if ($this->transmit($sendRadioMessage, $this->message)) {
+            $this->reset('message');
+        }
+    }
+
+    /**
+     * Emotes the survivor has unlocked as a supporter.
+     *
+     * @return Collection<int, PremiumCosmetic>
+     */
+    #[Computed]
+    public function emotes(): Collection
+    {
+        return $this->player()->cosmetics()->where('cosmetic_type', 'radio_emote')->orderBy('name')->get();
+    }
+
+    public function sendEmote(int $cosmeticId, SendRadioMessage $sendRadioMessage): void
+    {
+        $this->resetErrorBag();
+        $this->transmit($sendRadioMessage, '', PremiumCosmetic::query()->findOrFail($cosmeticId));
+    }
+
+    /**
+     * Send on the tuned channel, showing a refusal under the send box. Returns whether it went out.
+     */
+    private function transmit(SendRadioMessage $sendRadioMessage, string $body, ?PremiumCosmetic $emote = null): bool
+    {
         try {
-            $sendRadioMessage($this->player(), $this->message, local: $this->tunedCityId() !== null, crew: $this->tunedCrewId() !== null);
+            $sendRadioMessage($this->player(), $body, local: $this->tunedCityId() !== null, crew: $this->tunedCrewId() !== null, emote: $emote);
         } catch (AuthorizationException $exception) {
             $this->addError('message', $exception->getMessage());
             unset($this->activeMute);
 
-            return;
+            return false;
         }
 
-        $this->reset('message');
         $this->refreshMessages();
         app(TrackPdaAlerts::class)->markSeen($this->player(), 'radio');
+
+        return true;
     }
 
     /**
