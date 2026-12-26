@@ -80,6 +80,9 @@
                     @if ($player->canPerformTask('trade_create'))
                         window.Echo.private('App.Models.User.{{ $player->id }}').listen('TradeUpdated', () => this.raise('trade'));
                     @endif
+                    @if ($player->canPerformTask('combat_initiate'))
+                        window.Echo.private('App.Models.User.{{ $player->id }}').listen('DuelUpdated', (event) => ['pending', 'fought'].includes(event.status) && this.raise('trade'));
+                    @endif
                 } catch {}
             }
         },

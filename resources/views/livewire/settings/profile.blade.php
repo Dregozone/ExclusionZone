@@ -48,6 +48,11 @@
             </flux:text>
         </div>
 
+        <div class="my-6 space-y-2" data-test="duel-requests">
+            <flux:checkbox wire:model.live="acceptsDuels" :label="__('Let other survivors challenge me to duels')" />
+            <flux:text class="text-sm">{{ __('A duel only starts if you accept it. Turn this off to never receive requests.') }}</flux:text>
+        </div>
+
         @if ($this->showDeleteUser)
             <livewire:settings.delete-user-form />
         @endif

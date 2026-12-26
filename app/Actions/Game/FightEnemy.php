@@ -201,6 +201,43 @@ class FightEnemy
     }
 
     /**
+     * One survivor's swing at another in a duel, by the same rules as fights against enemies: the target's
+     * skill and armour make blows miss, and their skill turns part of a landed one aside. Returns the damage.
+     */
+    public function duelStrike(User $striker, int $strikerHealth, User $target): int
+    {
+        if (! $this->lands($this->duelHitChancePercent($striker, $target))) {
+            return 0;
+        }
+
+        $baseRoll = random_int((int) config('combat.survivor.base_damage_min'), (int) config('combat.survivor.base_damage_max'));
+        $blow = $this->blow($baseRoll, $striker->bestCombatLevel(), $striker->heldWeapon(), $strikerHealth / max(1, (int) config('duels.health')));
+
+        return max(1, (int) round($this->blowAfterBlocking($blow, $target->bestCombatLevel())));
+    }
+
+    /**
+     * What a swing in a duel deals on average, misses included, with the striker at full strength.
+     */
+    public function averageDuelDamage(User $striker, User $target): float
+    {
+        $averageBaseRoll = ((int) config('combat.survivor.base_damage_min') + (int) config('combat.survivor.base_damage_max')) / 2;
+        $blow = $this->blow($averageBaseRoll, $striker->bestCombatLevel(), $striker->heldWeapon(), 1);
+
+        return max(1, $this->blowAfterBlocking($blow, $target->bestCombatLevel())) * $this->duelHitChancePercent($striker, $target) / 100;
+    }
+
+    private function duelHitChancePercent(User $striker, User $target): int
+    {
+        return $this->withinHitChanceLimits(
+            (int) config('combat.survivor.base_hit_chance_percent')
+            + $striker->bestCombatLevel() * (int) config('combat.survivor.hit_chance_percent_per_skill_level')
+            - $target->bestCombatLevel() * (int) config('combat.survivor.evasion_percent_per_skill_level')
+            - ($target->wornArmour()?->defence_bonus ?? 0),
+        );
+    }
+
+    /**
      * Point the work loop at a fresh enemy at full health, or at none.
      */
     private function engage(UserWork $work, ?Enemy $enemy): ?Enemy
@@ -257,13 +294,19 @@ class FightEnemy
 
     private function survivorBlow(User $user, float $baseRoll, int $skillLevel, ?Item $weapon): float
     {
+        return $this->blow($baseRoll, $skillLevel, $weapon, $user->health / max(1, (int) config('survival.maximum')));
+    }
+
+    /**
+     * A base roll plus skill and weapon, at half strength with no health left and full strength at full health.
+     */
+    private function blow(float $baseRoll, int $skillLevel, ?Item $weapon, float $healthShare): float
+    {
         $roll = $baseRoll
             + $skillLevel * (int) config('combat.survivor.damage_per_skill_level')
             + ($weapon?->attack_bonus ?? 0);
 
-        $strengthPercent = 50 + 50 * $user->health / max(1, (int) config('survival.maximum'));
-
-        return $roll * $strengthPercent / 100;
+        return $roll * (50 + 50 * $healthShare) / 100;
     }
 
     private function enemyDamage(Enemy $enemy, int $skillLevel): int

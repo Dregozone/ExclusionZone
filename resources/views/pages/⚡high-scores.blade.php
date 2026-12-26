@@ -21,7 +21,7 @@ new #[Title('Player High Scores')] class extends Component
     public const PER_PAGE = 25;
 
     /**
-     * Which board is showing: skills (top player per skill), total (total level), weekly (XP this week) or city.
+     * Which board is showing: skills (top player per skill), total (total level), weekly (XP this week), city or duels (the duel ladder).
      */
     #[Url]
     public string $board = 'skills';
@@ -37,7 +37,7 @@ new #[Title('Player High Scores')] class extends Component
 
     public function mount(): void
     {
-        if (! in_array($this->board, ['skills', 'total', 'weekly', 'city'], true)) {
+        if (! in_array($this->board, ['skills', 'total', 'weekly', 'city', 'duels'], true)) {
             $this->board = 'skills';
         }
 
@@ -62,6 +62,7 @@ new #[Title('Player High Scores')] class extends Component
             'total' => $leaderboards->totalLevel(),
             'weekly' => $leaderboards->weeklyXp($this->skill),
             'city' => $this->city === null ? null : $leaderboards->city($this->city),
+            'duels' => $leaderboards->duels(),
             default => null,
         };
     }
@@ -155,7 +156,7 @@ new #[Title('Player High Scores')] class extends Component
         <div>
             <p class="ez-label !text-ez-signal">Leaderboard · every skill in the zone</p>
             <flux:heading size="xl" class="ez-display mt-2 !text-5xl !font-normal sm:!text-7xl">High Scores</flux:heading>
-            <flux:text class="mt-3 max-w-xl">The best survivors across the Zone: per skill, by total level, by XP gained this week, and in each city.</flux:text>
+            <flux:text class="mt-3 max-w-xl">The best survivors across the Zone: per skill, by total level, by XP gained this week, in each city, and on the duel ladder.</flux:text>
         </div>
         <dl class="grid grid-cols-2 border-y border-zinc-700">
             <div class="border-r border-zinc-700 py-4 pr-4">
@@ -170,7 +171,7 @@ new #[Title('Player High Scores')] class extends Component
     </div>
 
     <div class="mb-4 flex flex-wrap items-center gap-2" role="tablist" aria-label="Leaderboards">
-        @foreach (['skills' => 'Per skill', 'total' => 'Total level', 'weekly' => 'This week', 'city' => 'By city'] as $key => $label)
+        @foreach (['skills' => 'Per skill', 'total' => 'Total level', 'weekly' => 'This week', 'city' => 'By city', 'duels' => 'Duels'] as $key => $label)
             <button type="button" role="tab" wire:click="$set('board', '{{ $key }}')" aria-selected="{{ $board === $key ? 'true' : 'false' }}" @class([
                 'rounded-sm border px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition',
                 'border-ez-signal bg-ez-signal/10 text-ez-signal' => $board === $key,
@@ -196,7 +197,7 @@ new #[Title('Player High Scores')] class extends Component
 
     @if ($board !== 'skills')
         @php($rows = $this->rows)
-        @php($scoreLabel = $board === 'weekly' ? 'XP this week' : 'Total level')
+        @php($scoreLabel = ['weekly' => 'XP this week', 'duels' => 'Duel rating'][$board] ?? 'Total level')
         @auth
             <p class="mb-3 font-mono text-xs text-ez-muted" data-test="my-rank">
                 @if ($this->myRank)
@@ -231,7 +232,7 @@ new #[Title('Player High Scores')] class extends Component
                         </flux:table.row>
                     @empty
                         <flux:table.row>
-                            <flux:table.cell colspan="3"><span class="text-zinc-500">{{ $board === 'weekly' ? 'No XP gained this week yet.' : 'Nobody here yet.' }}</span></flux:table.cell>
+                            <flux:table.cell colspan="3"><span class="text-zinc-500">{{ ['weekly' => 'No XP gained this week yet.', 'duels' => 'No rated duels fought yet.'][$board] ?? 'Nobody here yet.' }}</span></flux:table.cell>
                         </flux:table.row>
                     @endforelse
                 </flux:table.rows>

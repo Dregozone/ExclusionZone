@@ -89,5 +89,18 @@ new class extends Component
         </div>
     </div>
 
+    @if ($user->isOnDuelLadder())
+        <div class="ez-panel flex flex-wrap items-center justify-between gap-3 p-4 sm:p-6" data-test="profile-duels">
+            <div>
+                <p class="ez-label">Duels</p>
+                <p class="mt-1 text-sm text-ez-muted">{{ $user->duels_won }} won · {{ $user->duels_lost }} lost · {{ $user->duels_drawn }} drawn</p>
+            </div>
+            <a href="{{ route('high-scores', ['board' => 'duels']) }}" class="text-right hover:underline" wire:navigate>
+                <span class="ez-numeral text-4xl text-ez-signal">{{ number_format($user->duel_rating) }}</span>
+                <span class="ez-label block">Rating</span>
+            </a>
+        </div>
+    @endif
+
     <a href="{{ route('high-scores', ['board' => 'total']) }}" class="ez-label !text-ez-signal hover:underline" wire:navigate>See the total level leaderboard →</a>
 </div>
